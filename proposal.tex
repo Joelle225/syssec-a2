@@ -1,0 +1,67 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{lmodern}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% Placeholder marker for unfinished sections
+\newcommand{\todo}[1][]{\textcolor{red}{\textbf{TODO}\ifx\relax#1\relax\else: #1\fi}}
+
+\title{Project proposal: ERASMUS self-measurement attestation\\on the Raspberry Pi Pico~2~W}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section{Background / research question}
+
+We will implement ERASMUS, which is a remote attestation scheme where the prover
+tests itself at a regular time-interval and stores those results for the verifier
+to collect later. We will test it on a Pi Pico~2 (TrustZone-M microcontroller)
+with a wireless transmitter, and will measure the cost across various metrics as
+stated below.
+
+The original ERASMUS evaluation measured runtime and hardware cost on research
+platforms (they used an openMSP430-based SMART+ core and HYDRA) but did not
+measure energy cost on a (relatively) modern commodity microcontroller, and the
+paper did not include the cost when factoring in wireless communication.
+
+\paragraph{Research question.}
+What are the time, energy and memory costs of the ERASMUS RA-scheme on a
+Cortex-M33 microcontroller with TrustZone-M and Wi-Fi, and how do these metrics
+compare with on-demand attestation on the same hardware?
+
+\paragraph{Sub-questions.}
+\begin{enumerate}[label=\textbf{SQ\arabic*.}, leftmargin=*]
+  \item How do measurement time and energy use scale with the size of the code
+        that is being verified?
+  \item What share of total energy goes to measuring, communicating and idling?
+  \item How does projected battery lifetime depend on the measurement interval
+        $T_M$?
+  \item How does the empirical detection rate of mobile malware compare with the
+        analytical Quality of Attestation model from the ERASMUS paper, for
+        regular and randomised measurement intervals?
+  \item How much do measurements, which run with interrupts disabled, delay a
+        periodic application task?
+\end{enumerate}
+
+\section{Scope}
+\todo
+
+\section{Setup: hardware and software}
+\todo
+
+\section{What we will measure / evaluated metrics}
+\todo
+
+\section{Comparison with the literature}
+\todo
+
+\end{document}
