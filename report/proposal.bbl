@@ -1,0 +1,17 @@
+\begin{thebibliography}{1}
+
+\bibitem{erasmus}
+Xavier Carpent, Norrathep Rattanavipanon, and Gene Tsudik.
+\newblock {ERASMUS}: Efficient remote attestation via self-measurement for unattended settings.
+\newblock In {\em Proceedings of the 2018 Design, Automation \& Test in Europe Conference \& Exhibition (DATE)}, pages 1191--1194. IEEE, 2018.
+
+\bibitem{article}
+Karim Eldefrawy, Aurélien Francillon, Daniele Perito, and Gene Tsudik.
+\newblock Smart: Secure and minimal architecture for (establishing a dynamic) root of trust.
+\newblock 01 2012.
+
+\bibitem{eldefrawy2017hydrahybriddesignremote}
+Karim ElDefrawy, Norrathep Rattanavipanon, and Gene Tsudik.
+\newblock Hydra: Hybrid design for remote attestation (using a formally verified microkernel), 2017.
+
+\end{thebibliography}

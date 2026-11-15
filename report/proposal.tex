@@ -13,23 +13,23 @@
 \newcommand{\todo}[1][]{\textcolor{red}{\textbf{TODO}\ifx\relax#1\relax\else: #1\fi}}
 
 \title{Project proposal: ERASMUS self-measurement attestation\\on the Raspberry Pi Pico~2~W}
-\author{}
+\author{Group 5 (BrightSpace)}
 \date{}
 
 \begin{document}
 
 \maketitle
 
-\section{Background / research question}
+\section{Background / research question} 
 
-We will implement ERASMUS, which is a remote attestation scheme where the prover
+We will implement ERASMUS \cite{erasmus}, which is a remote attestation scheme where the prover
 tests itself at a regular time-interval and stores those results for the verifier
 to collect later. We will test it on a Pi Pico~2 (TrustZone-M microcontroller)
 with a wireless transmitter, and will measure the cost across various metrics as
 stated below.
 
 The original ERASMUS evaluation measured runtime and hardware cost on research
-platforms (they used an openMSP430-based SMART+ core and HYDRA) but did not
+platforms (they used an openMSP430-based SMART+\cite{article} core and HYDRA\cite{eldefrawy2017hydrahybriddesignremote}) but did not
 measure energy cost on a (relatively) modern commodity microcontroller, and the
 paper did not include the cost when factoring in wireless communication.
 
@@ -53,21 +53,44 @@ compare with on-demand attestation on the same hardware?
 \end{enumerate}
 
 \section{Scope}
-\todo
 
-\section{Setup: hardware and software}
+We will perform the tests using only one prover and one verifier. 
+The code flashed onto the Pico 2 W (it's current firmware) will serve as the attested
+content. 
+
+In-Scope:
+\begin{itemize}
+      \item ERASMUS-protocol implementation
+      \item Implementation of testing framework: runs the verifyer and starts the prover's attestation loop, keeps logs and tracks measurements
+      \item Connection over Wi-Fi, the verifier checks MACs, firmware hashes and timestamp spacing
+\end{itemize}
+
+Only if time permits the implementation of the following:
+
+\begin{itemize}
+      \item Injection of simulated malware and measurement on detection-ratio per setup
+      \item Implementation of a verifier-initiated on-demand attestation scheme for a same-hardware comparison of schemes. In case this is not implemented, a comparison will be made to on-demand attestation measurements found in the literature for similar hardware
+      \item Measuring the overhead difference between ethernet-cable and Wi-Fi for the ERASMUS scheme
+\end{itemize}
+
+\section{Setup}
 \subsection{Hardware}
 \begin{itemize}
       \item Raspberry Pi Pico~2~W (Cortex-M33 with TrustZone-M and Wi-Fi)
-      \item INA219 current/voltage sensor for energy measurements (Tentative, will only be used if available to be provided by the faculty)
+      \item INA219 current/voltage sensor for energy measurements (Tentative, will only be used if made available by the faculty)
       \item Laptop
 \end{itemize}
-\todo
 
 \section{What we will measure / evaluated metrics}
-\todo
 
-\section{Comparison with the literature}
-\todo
+\begin{itemize}
+      \item \emph{Measurement Cost}:  How long the prover device has to work per attestation. By varying the size of the attested code block (e.g. 16 KB to 512 KB of memory), we can measure and compare time, cycles per byte, energy per measurement. 
+      \item \emph{Collection Cost}: Collection time will not be almost free as in the original ERASMUS paper as the original authors used an ethernet connection whereas we use Wi-Fi. We measure the collection overhead in time and clock cycles.  
+      \item \emph{Energy usage}: we measure (or estimate in the case no sensor can be supplied) energy usage in Joules by varying measurement interval and collection interval
+      \item \emph{Application Interference}: We investigate how much the original application running on the Pico is interfered with by adding the attestation overhead by varying both attested memory size and attestation measurement interval, then measuring lateness of a periodic task as well as jitter; lateness = actual start time - scheduled start time; jitter = variance in lateness
+      \item \emph{Optional - Detection Rate}: Success rate in simulated malware detection
+\end{itemize}
 
+\bibliographystyle{plain}
+\bibliography{ref}
 \end{document}

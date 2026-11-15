@@ -1,6 +1,14 @@
 # Fdb version 4
-["pdflatex"] 1794755107.36447 "/Users/bernardosousa/Desktop/syssec-a2/report/proposal.tex" "proposal.pdf" "proposal" 1794755107.95677 0
-  "/Users/bernardosousa/Desktop/syssec-a2/report/proposal.tex" 1794755107.19411 2639 3851825883273c9976d0c0ba11ccbb9a ""
+["bibtex proposal"] 0 "proposal.aux" "proposal.bbl" "proposal" 1794760239.50403 -1
+  "./ref.bib" 1794757734.92723 1092 54289d3b64f5718a6c6fb6c6e9b04327 ""
+  "/usr/local/texlive/2025/texmf-dist/bibtex/bst/base/plain.bst" 1292289607 20613 bd3fbfa9f64872b81ac57a0dd2ed855f ""
+  "proposal.aux" 1794760239.24648 1156 de86fae8ae2e3501620ede6f3753b376 "pdflatex"
+  (generated)
+  "proposal.bbl"
+  "proposal.blg"
+  (rewritten before read)
+["pdflatex"] 1794760238.64626 "/Users/bernardosousa/Desktop/syssec-a2/report/proposal.tex" "proposal.pdf" "proposal" 1794760239.50424 0
+  "/Users/bernardosousa/Desktop/syssec-a2/report/proposal.tex" 1794760238.49269 4896 aba5c7ea823792c38bbc9506bc0a5a73 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc" 1254269338 2375 baa924870cfb487815765f9094cf3728 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc" 1202520719 2405 5dcf2c1b967ee25cc46c58cd52244aed ""
   "/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/lm/lm-ts1.enc" 1254269338 3031 6c4d3515bf7115d8518af1c9ab97ca44 ""
@@ -12,6 +20,7 @@
   "/usr/local/texlive/2025/texmf-dist/fonts/tfm/public/lm/ec-lmr10.tfm" 1254269338 12056 7e13df7fe4cbce21b072ba7c4f4deb6e ""
   "/usr/local/texlive/2025/texmf-dist/fonts/tfm/public/lm/ec-lmr12.tfm" 1254269338 12092 7b1546e2d096cfd5dcbd4049b0b1ec2e ""
   "/usr/local/texlive/2025/texmf-dist/fonts/tfm/public/lm/ec-lmr17.tfm" 1254269338 12156 ca1ae6a3c8564e89597f1f993fba1608 ""
+  "/usr/local/texlive/2025/texmf-dist/fonts/tfm/public/lm/ec-lmri10.tfm" 1254269338 17148 9556e1b5f936b77a796f68d2d559ba99 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/tfm/public/lm/lmex10.tfm" 1148093231 992 ce925c9346c7613270a79afbee98c070 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/tfm/public/lm/lmmi10.tfm" 1148093231 1528 6d36b2385e0ca062a654de6ac59cb34f ""
   "/usr/local/texlive/2025/texmf-dist/fonts/tfm/public/lm/lmmi12.tfm" 1148093231 1524 753b192b18f2991794f9d41a8228510b ""
@@ -30,7 +39,9 @@
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi10.pfb" 1254269338 30388 702fae6a5f0e6e9c48a1d872b442ffcf ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmmi8.pfb" 1254269338 30635 833ec815d446ec453a4913fc26d24cbc ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr10.pfb" 1255129361 119235 f35b44530a1d90eb90fe15d9cba67ea0 ""
+  "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr12.pfb" 1255129361 113634 f99c44d58bae0863375faf0e1d74d612 ""
   "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr17.pfb" 1255129361 119752 1bd8d06e4079df624bf59ce3ad7c9aa6 ""
+  "/usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmri10.pfb" 1255129361 112593 fda2373ba4420af33949610de4c28fe8 ""
   "/usr/local/texlive/2025/texmf-dist/tex/context/base/mkii/supp-pdf.mkii" 1461363279 71627 94eb9990bed73c364d7f53f960cc8c5b ""
   "/usr/local/texlive/2025/texmf-dist/tex/generic/atbegshi/atbegshi.sty" 1575674566 24708 5584a51a7101caf7e6bbf1fc27d8f7b1 ""
   "/usr/local/texlive/2025/texmf-dist/tex/generic/bigintcalc/bigintcalc.sty" 1576625341 40635 c40361e206be584d448876bba8a64a3b ""
@@ -89,9 +100,10 @@
   "/usr/local/texlive/2025/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1760554314 5467155 19efa205003f9ecad95fbbaa6ff24da1 ""
   "/usr/local/texlive/2025/texmf-var/web2c/pdftex/pdflatex.fmt" 1760554220 3345743 eff6d38a1af347fee5d9166e307c684a ""
   "/usr/local/texlive/2025/texmf.cnf" 1741450484 577 418a7058ec8e006d8704f60ecd22c938 ""
-  "proposal.aux" 1794755107.89616 1097 640e1d00dadebeffc81ad260ff002969 "pdflatex"
-  "proposal.out" 1794755107.89671 1022 67fa539851ea9618e1877a55be1215eb "pdflatex"
-  "proposal.tex" 1794755107.19411 2639 3851825883273c9976d0c0ba11ccbb9a ""
+  "proposal.aux" 1794760239.24648 1156 de86fae8ae2e3501620ede6f3753b376 "pdflatex"
+  "proposal.bbl" 1794757770.88335 779 1191c202873a7cc1dee8a09b2e62ff67 "bibtex proposal"
+  "proposal.out" 1794760239.24694 696 3dfe85e400ec1ebe8ebc868f89ea9dfc "pdflatex"
+  "proposal.tex" 1794760238.49269 4896 aba5c7ea823792c38bbc9506bc0a5a73 ""
   (generated)
   "proposal.aux"
   "proposal.log"
