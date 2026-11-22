@@ -1,0 +1,7 @@
+# Testing the erasmus protocol functions
+Run this to compile the tests: 
+gcc -std=c11 -Wall -Wextra -I common tests/test_protocol.c common/erasmus_protocol_functions.c -o tests/test_protocol
+
+Then run the compiled programme with:
+./tests/test_protocol
+---
