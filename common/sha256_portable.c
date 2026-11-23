@@ -65,3 +65,54 @@ static inline uint32_t small_sigma0(uint32_t x) {
 static inline uint32_t small_sigma1(uint32_t x) {
     return rotr(x, 17) ^ rotr(x, 19) ^ (x >> 10);
 }
+
+static inline uint32_t to_big_endian(uint32_t x) {
+    return (x << 24) | ((x & 0x0000FF00) << 8) | ((x & 0x00FF0000) >> 8) |
+           (x >> 24);
+}
+
+static void compress(uint32_t state[8],
+                     const uint8_t block[ERASMUS_SHA256_BLOCK_SIZE]) {
+    uint32_t w[64];
+
+    // Prepare the message schedule
+    for (int i = 0; i < 16; ++i) {
+        w[i] = to_big_endian(*(uint32_t *)(block + i * 4));
+    }
+
+    for (int i = 16; i < 64; ++i) {
+        w[i] = small_sigma1(w[i - 2]) + w[i - 7] + small_sigma0(w[i - 15]) +
+               w[i - 16];
+    }
+
+    uint32_t a = state[0];
+    uint32_t b = state[1];
+    uint32_t c = state[2];
+    uint32_t d = state[3];
+    uint32_t e = state[4];
+    uint32_t f = state[5];
+    uint32_t g = state[6];
+    uint32_t h = state[7];
+
+    for (int t = 0; t < 64; t++) {
+        uint32_t t1 = h + big_sigma1(e) + ch(e, f, g) + k[t] + w[t];
+        uint32_t t2 = big_sigma0(a) + maj(a, b, c);
+        h = g;
+        g = f;
+        f = e;
+        e = d + t1;
+        d = c;
+        c = b;
+        b = a;
+        a = t1 + t2;
+    }
+
+    state[0] += a;
+    state[1] += b;
+    state[2] += c;
+    state[3] += d;
+    state[4] += e;
+    state[5] += f;
+    state[6] += g;
+    state[7] += h;
+}
