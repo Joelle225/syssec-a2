@@ -77,7 +77,7 @@ static void compress(uint32_t state[8],
 
     // Prepare the message schedule
     for (int i = 0; i < 16; ++i) {
-        w[i] = to_big_endian(*(uint32_t *)(block + i * 4));
+        w[i] = to_big_endian(block + i * 4);
     }
 
     for (int i = 16; i < 64; ++i) {
