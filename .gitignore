@@ -1,0 +1,6 @@
+# Compiled test files
+tests/test_protocol
+tests/test_record.bin
+
+# Ignore build output files
+*.o
