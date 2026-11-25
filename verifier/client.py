@@ -1,4 +1,4 @@
-# TCP client for talking to the prover. Network code only; keep it thin.
+# TCP client for talking to the prover. Network code only.
 #
 # ProverError(Exception): carries the error code from an ERROR reply.
 #
