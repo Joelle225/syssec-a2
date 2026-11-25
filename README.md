@@ -68,7 +68,6 @@ cmake --build build -j$(nproc)
 - Add yourself to the uucp grouped with: sudo usermod -aG uucp $USER
 - Log out/restart to efficiate the changes
 - While the Pico is plugged in, run: 
-
 ```bash
 picocom /dev/ttyACM0
 ```
@@ -80,7 +79,6 @@ To exit, use ctrl+a and then ctrl+x
 This gives you support for the Pico's compile commands in your IDE (VS Code) for the C/C++ extension.
 - Import "build/compile_commands.json" which is created by building the firmware. 
 - Add this to your configurations list in your .vscode/c_cpp_properties.json file:
-
 ```jsonc
 {
     "name": "Pico",
@@ -94,25 +92,86 @@ This gives you support for the Pico's compile commands in your IDE (VS Code) for
 
 ## 7. Running the host-side tests (for the erasmus protocol)
 - Run this to compile the tests: 
-
 ```bash
 gcc -std=c11 -Wall -Wextra -I common tests/test_protocol.c common/erasmus_protocol.c -o tests/test_protocol
 ```
 
 - Then run the compiled programme with:
-
 ```bash
 ./tests/test_protocol
 ```
 
-- Check with Python 
-
+- Check with Python:
 ```bash
 python3 tests/test_protocol_py_check.py
 ```
 
-## 8. Debug probe
+## 8. Debug probe (ask Thomas if you need it)
+### 8.1. Install OpenOCD
+Essentially acts as a server that the Pico connects to that allows us to use the probe for debugging.
 
+- (this is down atm.) The package (for Arch) is openocd-raspberrypi-git
+- Use this package instead: openocd-git
+- Varify that its been installed with:
+```bash
+openocd --version
+ls /usr/share/openocd/scripts/target/rp2350.cfg
+```
+
+### 8.2. Connect the debug probe
+- Connect the debug to debug cable to the probe (D connector) and Pico
+- Connect both devices to your computer
+
+### 8.3. Build the firmware with debug info
+Build:
+```bash
+cmake -S firmware -B build-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-debug -j$(nproc)
+```
+
+And flash (may need sudo):
+```bash
+openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed 5000" \
+        -c "program build-debug/erasmus_prover.elf verify reset exit"
+```
+
+### 8.4. Debugging with GDB
+- Start OpenOCD with:
+```bash
+openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed 5000"
+```
+
+- Open a new terminal/tab and start GDB
+```bash
+arm-none-eabi-gdb build-debug/erasmus_prover.elf
+```
+
+- Open a local connection:
+```bash
+target remote localhost:3333
+```
+
+- Reset the Pico:
+```bash
+monitor reset init
+break main
+continue
+```
+
+- Be careful when it comes to sleep, set a breakpoint after the function and use continue. The debugger stops the CPU meaning that the sleep timer never goes down.
+
+### 8.10. Some nice GDB commands
+| Command | What it does|
+|---------|-------------|
+| break file.c:42 | Creates a breakpoint that pauses the program at line 42 |
+| continue (c) |  Lets the program run until the next breakpoint |
+| next (n) | Runs the next line, steps over function calls |
+| step (s) | Runs the next line, including function calls |
+| print var | Prints the value of a variable | 
+
+### 8.90 (completed) Initial hw setup
+Current fw version is 2.3.1
+- Get the firmware from (.uf2 file): https://github.com/raspberrypi/debugprobe.git
 
 ## 10. Troubleshooting
 Ask Thomas

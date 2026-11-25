@@ -12,7 +12,7 @@ int main(void)
     stdio_init_all();
 
     // Small pause before continuing
-    sleep_ms(20000);
+    sleep_ms(2000);
 
     // Start the Wi-Fi chip driver
     if (cyw43_arch_init()) {
@@ -47,13 +47,13 @@ int main(void)
         cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, true);
 
         // Wait
-        sleep_ms(100);
+        sleep_ms(500);
 
         // Turn off LED
         cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, false);
 
         // Wait
-        sleep_ms(100);
+        sleep_ms(500);
 
         // Print the counter
         counter++;
