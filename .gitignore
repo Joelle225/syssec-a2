@@ -4,3 +4,11 @@ tests/test_record.bin
 
 # Ignore build output files
 *.o
+build/
+build-debug/
+
+# Ignore the Pico compile commands since they are machine sepcific
+compile_commands.json
+
+# VSCode files
+.vscode/
