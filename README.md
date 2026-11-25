@@ -67,6 +67,11 @@ cmake --build build -j$(nproc)
 ## 5. Serial output
 - Add yourself to the uucp grouped with: sudo usermod -aG uucp $USER
 - Log out/restart to efficiate the changes
+- Install picocom:
+```bash
+sudo pacman -S picocom
+```
+
 - While the Pico is plugged in, run: 
 ```bash
 picocom /dev/ttyACM0
