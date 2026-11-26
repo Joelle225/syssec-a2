@@ -1,4 +1,4 @@
-# Minimum CMake version
+# Set the minimum CMake version
 cmake_minimum_required(VERSION 3.13)
 
 # Export the commands to a file you can import to your IDE
@@ -12,23 +12,27 @@ include(pico_sdk_import.cmake)
 
 # Following raspberrypi/pico-examples, erasmus=project name, languages to compile: C (our program), C++, ASM
 project(erasmus C CXX ASM)
-# Set the C standard to C11 (2011)
+# Set the C standard to C11 (2011), broader compatibility
 set(CMAKE_C_STANDARD 11)
 
 # Load the Pico SDK library
 pico_sdk_init()
 
-# Add executable. Name may be changed later
+# Add executable with the erasmus_prover name. This is used as the output name
+# Neme may be changed later, but remember to also update the target_link_libraries
+# New files must be added here if they are used by the prover
+# Added the header file here for clarity, we can also add lwipopts.h explicitly after starting issue #7 
 add_executable(erasmus_prover 
     main.c 
     ../common/erasmus_protocol.c
     ../common/erasmus_protocol.h
 )
 
+# This is where folders with headers go
 # Makes /common files accessible to prover
 target_include_directories(erasmus_prover PRIVATE ../common)
 
-# Include libraries
+# Include libraries, note the erasmus_prover library
 target_link_libraries( 
     erasmus_prover 
     pico_stdlib 

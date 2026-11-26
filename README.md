@@ -61,7 +61,7 @@ cmake --build build -j$(nproc)
 ```
 
 ## 4. Flash the firmware
-- Hold the BOOTSEL button on the board while plugging in the USB.
+- Hold the BOOTSEL button (it's the only one) on the board while plugging in the USB.
 - Copy the .uf2 file in build/ to the drive called RP2350.
 
 ## 5. Serial output
@@ -178,5 +178,10 @@ continue
 Current fw version is 2.3.1
 - Get the firmware from (.uf2 file): https://github.com/raspberrypi/debugprobe.git
 
-## 10. Troubleshooting
+## 9. Using the Pico's Wi-Fi  
+The Pico's SDK uses lwIP, which requires a file called lwipopts.h for configuration. Ours is located in firmware/
+It was retrieved from raspberrypi/pico-examples pico_w/wifi/wifi_scan/lwipopts.h and pico_w/wifi/lwipopts_examples_common.h, after which we merged it.
+
+
+## 90. Troubleshooting
 Ask Thomas
