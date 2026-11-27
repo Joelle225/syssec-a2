@@ -92,7 +92,7 @@ class Verifier:
 
         """Load key and reference image, create the ProverClient and VerifierState."""
         self.prover_client = ProverClient(host, port, timeout)
-        self.state = VerifierState() # @TODO
+        self.state = VerifierState(interval_ms, tolerance)
 
     def set_parameters(self, hashed_len: int, interval_ms: int) -> None:
         """Send SET_PARAMETERS and update the T_M used for spacing checks.
