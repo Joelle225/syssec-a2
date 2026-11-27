@@ -91,7 +91,7 @@ class Verifier:
         self.collection_count = 0 # numbers CollectionResult.index
 
         """Load key and reference image, create the ProverClient and VerifierState."""
-        self.prover_client = ProverClient() # @TODO
+        self.prover_client = ProverClient(host, port, timeout)
         self.state = VerifierState() # @TODO
 
     def set_parameters(self, hashed_len: int, interval_ms: int) -> None:
