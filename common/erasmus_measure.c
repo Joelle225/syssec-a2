@@ -1,7 +1,13 @@
 #include "erasmus_measure.h"
 #include "erasmus_hmac.h"
 #include "erasmus_sha256.h"
+#include <assert.h>
 #include <string.h>
+
+static_assert(ERASMUS_SHA256_DIGEST_SIZE == ERASMUS_HASH_SIZE,
+              "SHA-256 digest size does not match the record's hash field");
+static_assert(ERASMUS_HMAC_SHA256_SIZE == ERASMUS_HMAC_SIZE,
+              "HMAC-SHA256 size does not match the record's hmac field");
 
 int erasmus_measure(const uint8_t *start, uint32_t length, uint32_t seq_nr,
                     uint64_t timestamp_micsec, const uint8_t *key,

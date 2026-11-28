@@ -1,4 +1,5 @@
 #include "erasmus_sha256.h"
+#include <stdio.h>
 
 int erasmus_sha256_init(erasmus_sha256_ctx *ctx) {
     mbedtls_sha256_init(&ctx->mb);

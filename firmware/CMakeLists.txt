@@ -26,17 +26,21 @@ add_executable(erasmus_prover
     main.c 
     ../common/erasmus_protocol.c
     ../common/erasmus_protocol.h
+    ../common/erasmus_sha256.c     
+    ../common/erasmus_hmac.c       
+    ../common/erasmus_measure.c
 )
 
 # This is where folders with headers go
 # Makes /common files accessible to prover
-target_include_directories(erasmus_prover PRIVATE ../common)
+target_include_directories(erasmus_prover PRIVATE ../common ${CMAKE_CURRENT_LIST_DIR})
 
 # Include libraries, note the erasmus_prover library
 target_link_libraries( 
     erasmus_prover 
     pico_stdlib 
     pico_cyw43_arch_none # Necessary for the board's LED TODO: Must be replaced with (pico_cyw43_arch_lwip_threadsafe_background) when WiFi is added in issue #7
+    pico_mbedtls
 )
 
 # Enable USB output, disable UART output
