@@ -43,6 +43,7 @@ int main(void)
     int counter = 0;
     while (true)
     {
+        // Some LED testing
         // Turn on LED
         cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, true);
 

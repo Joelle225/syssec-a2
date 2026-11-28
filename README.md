@@ -60,6 +60,10 @@ cmake -S firmware -B build
 cmake --build build -j$(nproc)
 ```
 
+### 3.1 Making changes to the firmware
+- Whenever you create a new file for the firmware, you have to add it in the firmware/CMakeLists.txt as well. Specifically in add_executable().
+- If you want access to the Pico libraries for the new files in your IDE, build the firmware (this also removes the errors).
+
 ## 4. Flash the firmware
 - Hold the BOOTSEL button (it's the only one) on the board while plugging in the USB.
 - Copy the .uf2 file in build/ to the drive called RP2350.
@@ -94,6 +98,8 @@ This gives you support for the Pico's compile commands in your IDE (VS Code) for
     "intelliSenseMode": "linux-gcc-arm"
 }
 ```
+
+### 6.1 Rerun 
 
 ## 7. Running the host-side tests (for the erasmus protocol)
 - Run this to compile the tests: 

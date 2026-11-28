@@ -26,6 +26,8 @@ add_executable(erasmus_prover
     main.c 
     ../common/erasmus_protocol.c
     ../common/erasmus_protocol.h
+    periodic_app_task.c
+    periodic_app_task.h
 )
 
 # This is where folders with headers go
