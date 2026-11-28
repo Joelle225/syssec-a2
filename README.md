@@ -1,13 +1,187 @@
-# Testing the erasmus protocol functions
-Run this to compile the tests: 
-gcc -std=c11 -Wall -Wextra -I common tests/test_protocol.c common/erasmus_protocol_functions.c -o tests/test_protocol
-
-Then run the compiled programme with:
-./tests/test_protocol
----
-
-# HMAC key
+## 0. HMAC key
 We have just stored the key in the repo directly since this is an experiment.
 
 If the key is modified, regenerate the C header with:
+
+```bash
 xxd -r -p hmac_key.hex | xxd -i -n HMAC_KEY > key.h
+```
+
+---
+
+## 1. Repo layout
+- build/ - Pico build files built with cMake
+- common/ - Shared files between the different programs
+- docs/ - Documentation files
+- firmware/ - Firmware files that build the flashable program for the Pico
+- prover/ - The prover program
+- report/ - Report files, mainly the project's proposal
+- test_framework/ - The framework used to run the tests for the Erasmus protocol
+- tests/ - Collection of tests used to check function implementations
+- verifier/ - The verifier program
+
+## 2. Install the toolchain
+Thomas did this on Arch Linux, so ymmv. 
+Adapt this to your distro/OS.
+
+### 2.1 Packages
+These names are likely different on other distros/OSs.
+
+```bash
+sudo pacman -S --needed base-devel cmake git python arm-none-eabi-gcc arm-none-eabi-binutils arm-none-eabi-newlib arm-none-eabi-gdb picocom
+```
+
+### 2.2 Pico SDK
+- Clone the SDK 
+- Check out the latest release, currently 2.3.1
+- Include the Wi-Fi driver
+
+Replace <folder of choice> with where you want the SDK.
+
+```bash
+git clone https://github.com/raspberrypi/pico-sdk.git <folder of choice>
+cd <folder of choice>
+git checkout 2.3.1
+git submodule update --init
+```
+
+### 2.3 Export the SDK to your terminal
+```bash
+echo 'export PICO_SDK_PATH=<folder of choice>' >> ~/.bashrc
+```
+- Then open a new terminal.
+
+### 2.4 Install picotool
+Just let the first build install this.
+
+## 3. Build the firmware
+```bash
+cmake -S firmware -B build
+cmake --build build -j$(nproc)
+```
+
+## 4. Flash the firmware
+- Hold the BOOTSEL button (it's the only one) on the board while plugging in the USB.
+- Copy the .uf2 file in build/ to the drive called RP2350.
+
+## 5. Serial output
+- Add yourself to the uucp grouped with: sudo usermod -aG uucp $USER
+- Log out/restart to efficiate the changes
+- Install picocom:
+```bash
+sudo pacman -S picocom
+```
+
+- While the Pico is plugged in, run: 
+```bash
+picocom /dev/ttyACM0
+```
+
+This gives you output from the Pico to the terminal.
+To exit, use ctrl+a and then ctrl+x
+
+## 6. Make changes to your IDE
+This gives you support for the Pico's compile commands in your IDE (VS Code) for the C/C++ extension.
+- Import "build/compile_commands.json" which is created by building the firmware. 
+- Add this to your configurations list in your .vscode/c_cpp_properties.json file:
+```jsonc
+{
+    "name": "Pico",
+    "compileCommands": "${workspaceFolder}/build/compile_commands.json",
+    "compilerPath": "/usr/bin/arm-none-eabi-gcc",
+    "includePath": ["${workspaceFolder}/common"],
+    "cStandard": "c11",
+    "intelliSenseMode": "linux-gcc-arm"
+}
+```
+
+## 7. Running the host-side tests (for the erasmus protocol)
+- Run this to compile the tests: 
+```bash
+gcc -std=c11 -Wall -Wextra -I common tests/test_protocol.c common/erasmus_protocol.c -o tests/test_protocol
+```
+
+- Then run the compiled programme with:
+```bash
+./tests/test_protocol
+```
+
+- Check with Python:
+```bash
+python3 tests/test_protocol_py_check.py
+```
+
+## 8. Debug probe (ask Thomas if you need it)
+### 8.1. Install OpenOCD
+Essentially acts as a server that the Pico connects to that allows us to use the probe for debugging.
+
+- (this is down atm.) The package (for Arch) is openocd-raspberrypi-git
+- Use this package instead: openocd-git
+- Varify that its been installed with:
+```bash
+openocd --version
+ls /usr/share/openocd/scripts/target/rp2350.cfg
+```
+
+### 8.2. Connect the debug probe
+- Connect the debug to debug cable to the probe (D connector) and Pico
+- Connect both devices to your computer
+
+### 8.3. Build the firmware with debug info
+Build:
+```bash
+cmake -S firmware -B build-debug -DCMAKE_BUILD_TYPE=Debug
+cmake --build build-debug -j$(nproc)
+```
+
+And flash (may need sudo):
+```bash
+openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed 5000" \
+        -c "program build-debug/erasmus_prover.elf verify reset exit"
+```
+
+### 8.4. Debugging with GDB
+- Start OpenOCD with:
+```bash
+openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed 5000"
+```
+
+- Open a new terminal/tab and start GDB
+```bash
+arm-none-eabi-gdb build-debug/erasmus_prover.elf
+```
+
+- Open a local connection:
+```bash
+target remote localhost:3333
+```
+
+- Reset the Pico:
+```bash
+monitor reset init
+break main
+continue
+```
+
+- Be careful when it comes to sleep, set a breakpoint after the function and use continue. The debugger stops the CPU meaning that the sleep timer never goes down.
+
+### 8.10. Some nice GDB commands
+| Command | What it does|
+|---------|-------------|
+| break file.c:42 | Creates a breakpoint that pauses the program at line 42 |
+| continue (c) |  Lets the program run until the next breakpoint |
+| next (n) | Runs the next line, steps over function calls |
+| step (s) | Runs the next line, including function calls |
+| print var | Prints the value of a variable | 
+
+### 8.90 (completed) Initial hw setup
+Current fw version is 2.3.1
+- Get the firmware from (.uf2 file): https://github.com/raspberrypi/debugprobe.git
+
+## 9. Using the Pico's Wi-Fi  
+The Pico's SDK uses lwIP, which requires a file called lwipopts.h for configuration. Ours is located in firmware/
+It was retrieved from raspberrypi/pico-examples pico_w/wifi/wifi_scan/lwipopts.h and pico_w/wifi/lwipopts_examples_common.h, after which we merged it.
+
+
+## 90. Troubleshooting
+Ask Thomas
