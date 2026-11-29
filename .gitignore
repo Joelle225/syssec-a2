@@ -4,6 +4,7 @@ tests/test_record.bin
 tests/test_crypto
 tests/test_measure
 tests/test_measure.bin
+tests/test_buffer
 
 # Ignore build output files
 *.o
