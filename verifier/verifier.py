@@ -1,105 +1,48 @@
-# Main entry point of the verifier. Create one Verifier(...) and call its methods;
-# the testing framework (and __main__.py) only talks to this class.
-# The other modules abstract the details away and keep no state of their own:
-#   protocol.py - wire format (pack/parse)
-#   client.py   - TCP connection to the prover
-#   checks.py   - checking logic (MAC, hash, sequence, timestamp spacing)
-#
-# Import it via the package: `from verifier import Verifier` (re-exported in __init__.py).
-# Don't run this file directly as a script: its folder would then be on sys.path,
-# so `verifier` would point to this file instead of the package.
-#
-# Verifier(host, image_path, interval_ms, port=4242, key_path=<repo>/hmac_key.hex,
-#          k=500, tolerance=0.10, timeout=5.0)
-#   Loads the key and reference image once, creates a client.ProverClient and a
-#   checks.VerifierState. The framework creates one per configuration it runs.
-#
-# Methods:
-#   set_parameters(hashed_len, interval_ms) -> None
-#     Sends SET_PARAMETERS; updates the T_M used for spacing checks.
-#     Raises client.ProverError if the prover replies with ERROR.
-#   collect() -> CollectionResult
-#     One collection: request k records, time request-to-response, check every
-#     record not checked before, update state. Network errors are recorded in the
-#     result instead of raised, so a dropped Wi-Fi link doesn't end a long run.
-#   run(collections, every_s, on_collection=None) -> list[CollectionResult]
-#     Calls collect() on a fixed schedule (time.monotonic deadlines, no drift).
-#     on_collection(result) is called after each one so the framework can log live.
-#   reset_state() -> None
-#     Forget seen seqs/timestamps, e.g. after deliberately rebooting the prover.
-#
-# Results (dataclasses; RecordResult is defined in checks.py, CollectionResult here):
-#   RecordResult(sequence_nr, passed, reasons: list[str])
-#     One per record, PASS or FAIL with reasons (bad MAC, bad hash, seq gap, timing...).
-#   CollectionResult(index, started_at, request_to_response_s, records: list[RecordResult], error: str | None)
-#     request_to_response_s is the collection-cost metric: measured from sending
-#     the request to the last byte of the response, connect time not included.
-#
-# No printing or logging here: return data and let the caller decide what to log.
-
-from __future__ import annotations
-
-from dataclasses import dataclass, field
-from pathlib import Path
-from typing import TYPE_CHECKING, Callable, Optional
-from time import sleep, time
 from .client import ProverClient, ProverError
-from .checks import VerifierState, check_records
+from .checks import VerifierState, RecordResult, check_records
 from . import protocol
+from pathlib import Path
+from typing import Callable
+from time import sleep, time
 
-if TYPE_CHECKING:
-    # Type hints only, so this file imports while checks.py is still empty.
-    from .checks import RecordResult
+# Result object that will hold one single call from collect, but can hold multiple actual records depending
+# on how many k objects were returned
+class CollectionRes:
+    def __init__(self, i, req2res, records, started, err):
+        self.index = i # collection index starts at 1
+        self.request_to_response_s = req2res # This object should be None only if the collection failed
+        self.records = records # only records not checked before
+        self.started_at = started # float measured verifier time when collection started
+        self.error = err # set here to keep track of errors without crashing program
 
+    # Helper method to check if all records in this ColRes conform
+    def all_passed(self):
+        have_passed = all(r.passed for r in self.records)
+        return self.error is None and have_passed # Nothing failed and all pass the check
 
-@dataclass
-class CollectionResult:
-    index: int                                   # 1-based collection number within a run
-    started_at: float                            # time.time() when the collection started
-    request_to_response_s: Optional[float]       # None if the collection failed
-    records: list[RecordResult] = field(default_factory=list)   # only records not checked before
-    error: Optional[str] = None                  # set instead of raising on network/prover errors
-
-    @property
-    def passed(self) -> bool:
-        return self.error is None and all(r.passed for r in self.records)
-
-
+# Main entrypoint to the verifier's functionality to be used in the testing Framework
 class Verifier:
-    def __init__(
-        self,
-        host: str,                              # IP on the network
-        image_path: Path,                       # Path to flashed code binary
-        interval_ms: int,                       # Interval between sending requests
-        port: int = 4242,
-        key_path: Optional[Path] = None,        # None -> protocol.KEY_PATH (<repo>/hmac_key.hex)
-        k: int = 500,                           # k records requested per request
-        tolerance: float = 0.10,                # tolerance for 
-        timeout: float = 5.0,                   # When to kill a request in seconds
-    ):
-        self.host = host
-        self.interval_ms = interval_ms
-        self.image_path = image_path
-        self.port = port
-        self.key = protocol.load_key(
-            key_path if key_path is not None else protocol.KEY_PATH
-        ) # @TODO
-        self.k = k 
-        self.tolerance = tolerance
-        self.timeout = timeout
-        self.image = Path(image_path).read_bytes() # reference firmware, read once
-        self.collection_count = 0 # numbers CollectionResult.index
+    def __init__(self, host_ip, image_path, interval_ms, port = 4242, key_path: Path | None = None, k = 500, tolerance = 0.10, timeout = 5.0):
+        self.host_ip = host_ip # String of IP to query
+        self.interval_ms = interval_ms # Interval between fetches/queries
+        self.image_path = image_path # String path to the code flashed onto the Pico PI
+        self.timeout = timeout # How long to wait before throwing err or retrying
+        self.image = Path(image_path).read_bytes() # Actual compiled firmware (optional tbh)
+        self.port = port # Port to use for queries
+        self.key = protocol.load_key( # Handle loading the keyfile
+            key_path if key_path is not None else protocol.KEY_PATH # Either use provided or default location, might error? 
+        )
+        self.k = k # Size of chunk to fetch each request, k records
+        self.tolerance = tolerance # degree to which pico timing is allowed to be wrong in ms
+        self.collection_count = 0 # numbers CollectionRes.index starting at 1
 
-        """Load key and reference image, create the ProverClient and VerifierState."""
-        self.prover_client = ProverClient(host, port, timeout)
+        # load the key and reference image, create the ProverClient and VerifierState
+        self.prover_client = ProverClient(host_ip, port, timeout)
         self.state = VerifierState(interval_ms, tolerance)
 
+    # Send SET_PARAMETERS to the Pico and update the timing used between checks
+    # This can raise a client.ProverError if the prover replies with any ERROR (see protocol for possible headers)
     def set_parameters(self, hashed_len: int, interval_ms: int) -> None:
-        """Send SET_PARAMETERS and update the T_M used for spacing checks.
-
-        Raises client.ProverError if the prover replies with ERROR.
-        """
-
         for attempt in range(2):
             try:
                 self.prover_client.set_parameters(hashed_len, interval_ms)
@@ -111,58 +54,63 @@ class Verifier:
                     raise # network still failing after the retry
                 sleep(0.5)
         self.interval_ms = interval_ms # and update the state's interval_ms the same way
-            
+        self.state.interval_ms = interval_ms # don't forget to update the state object too
 
-
-    def collect(self) -> CollectionResult:
-        """Do one collection: request k records, time it, check new records, update state.
-
-        Network/prover errors go into CollectionResult.error instead of being raised.
-        """
-        self.collection_count += 1
-        starttime = time()
+    # Do one collection -- request k records, time & check the new records, update internal state
+    # Network/prover errors go into CollectionRes.error and are not raised so we can continue
+    def collect(self) -> CollectionRes:
+        starttime = time() # Set time at function call
+        self.collection_count += 1 # Increment counter so starts at 1        
 
         try:
-            records, elapsed_s = self.prover_client.collect(self.k)
+            recs, elapsed_s = self.prover_client.collect(self.k) # sends the network req
         except (ProverError, OSError, ValueError) as e:
-            # ProverError: ERROR reply; OSError: network (timeouts, resets);
-            # ValueError: malformed response (bad magic/version, wrong body length).
-            # Record it instead of raising, so a long run keeps going.
-            return CollectionResult(
-                index=self.collection_count,
-                started_at=starttime,
-                request_to_response_s=None,
-                error=f"{type(e).__name__}: {e}",
+
+            # Pico errored, save result with empty records (shouldn't have returned any) and move on
+            return CollectionRes(
+                self.collection_count,
+                None,
+                None,
+                starttime,
+                f"{type(e).__name__}: {e}",
             )
 
-        return CollectionResult(
-            index=self.collection_count,
-            started_at=starttime,
-            request_to_response_s=elapsed_s,
-            records=check_records(records, self.key, self.image, self.state),
+        # Verify the records' validity
+        checked_records = check_records(recs, self.key, self.image, self.state)
+
+        # Save results
+        return CollectionRes(
+            self.collection_count,
+            elapsed_s,
+            checked_records,
+            starttime,
+            None
         )
 
-    def run(
-        self,
-        collections: int,
-        every_s: float,
-        on_collection: Optional[Callable[[CollectionResult], None]] = None,
-    ) -> list[CollectionResult]:
-        """Call collect() `collections` times on a fixed schedule; 0 = until interrupted.
+    # Call collect() repeatedly for "collections" amount of times
+    # Keeps retrying till collections tries were successufl
+    # on_collection(result) is called after each collection
+    def run(self, collections, every_s, on_collection: Callable[[CollectionRes], None] | None = None):
+        res = list[CollectionRes]() # List to keep track of all results returned by the Pico
 
-        on_collection(result) is called after each collection.
-        """
-        res = list[CollectionResult]()
-
-        for i in range(collections):
+        c = 0
+        # Keep going until the desired amt of collections were made without error
+        while c < collections: 
             try:
                 col_res = self.collect()
                 res.append(col_res)
+                if on_collection is not None:
+                    on_collection(col_res)
+                c += 1
             except:
-                pass # @TODO error handling 
+                print("Error occurred on 1 query") # error handling @TODO 
+
+            finally:
+                sleep(every_s) # won't be exact since above calcs also take time @TODO
 
         return res
 
     def reset_state(self) -> None:
-        """Forget seen seqs/timestamps, e.g. after deliberately rebooting the prover."""
-        raise NotImplementedError
+        # Forget seen seqs/timestamps, e.g. after deliberately rebooting the prover
+
+        pass

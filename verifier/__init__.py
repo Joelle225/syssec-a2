@@ -2,6 +2,6 @@
 # Use: from verifier import Verifier
 # Optional command line: python3 -m verifier --host <prover-ip> --image <flashed firmware .bin>
 
-from .verifier import CollectionResult, Verifier
+from .verifier import CollectionRes, Verifier
 
-__all__ = ["Verifier", "CollectionResult"]
+__all__ = ["Verifier", "CollectionRes"]
