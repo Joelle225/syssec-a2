@@ -1,5 +1,5 @@
 from .client import ProverClient, ProverError
-from .checks import VerifierState, RecordResult, check_records
+from .checks import VerifierState, RecordResult, check_all_records
 from . import protocol
 from pathlib import Path
 from typing import Callable
@@ -17,6 +17,13 @@ class CollectionRes:
 
     # Helper method to check if all records in this ColRes conform
     def all_passed(self):
+        # What do do if any have errors? @TODO two options: 
+        # Either we say false, or we skip the errored ones since they're not worth checking
+        # prob need some check is any are missing too
+        if self.error is not None:
+            return False
+
+        # No error logic
         have_passed = all(r.passed for r in self.records)
         return self.error is None and have_passed # Nothing failed and all pass the check
 
@@ -76,7 +83,7 @@ class Verifier:
             )
 
         # Verify the records' validity
-        checked_records = check_records(recs, self.key, self.image, self.state)
+        checked_records = check_all_records(recs, self.key, self.image, self.state)
 
         # Save results
         return CollectionRes(
@@ -90,6 +97,7 @@ class Verifier:
     # Call collect() repeatedly for "collections" amount of times
     # Keeps retrying till collections tries were successufl
     # on_collection(result) is called after each collection
+    # !! Use the callback in the test framework to handle calling the collection_results.check_all() !!
     def run(self, collections, every_s, on_collection: Callable[[CollectionRes], None] | None = None):
         res = list[CollectionRes]() # List to keep track of all results returned by the Pico
 
@@ -103,7 +111,7 @@ class Verifier:
                     on_collection(col_res)
                 c += 1
             except:
-                print("Error occurred on 1 query") # error handling @TODO 
+                print(f"Error occurred on 1 query: attempt {c}, collection number {self.collection_count}") # error handling @TODO 
 
             finally:
                 sleep(every_s) # won't be exact since above calcs also take time @TODO
