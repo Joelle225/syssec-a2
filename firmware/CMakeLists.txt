@@ -29,6 +29,7 @@ add_executable(erasmus_prover
     ../common/erasmus_sha256.c     
     ../common/erasmus_hmac.c       
     ../common/erasmus_measure.c
+    ../common/erasmus_buffer.c
 )
 
 # This is where folders with headers go
