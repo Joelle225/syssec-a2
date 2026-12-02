@@ -76,13 +76,22 @@ cmake --build build -j$(nproc)
 sudo pacman -S picocom
 ```
 
-- While the Pico is plugged in, run: 
+- While the Pico is plugged in, run (echo so you can see input): 
 ```bash
-picocom /dev/ttyACM0
+picocom --echo /dev/ttyACM0
 ```
 
 This gives you output from the Pico to the terminal.
 To exit, use ctrl+a and then ctrl+x
+
+### 5.1. Supported commands
+| Command | What it does |
+|---------|--------------|
+| reset | Resets the results for the dummy task |
+| stats | Prints the stats for the dummy task (lateness) |
+| set_period k | Change the period used (k) in microseconds to self measure the dummy task |
+| block_execution k | Block interrupts for k microseconds |
+
 
 ## 6. Make changes to your IDE
 This gives you support for the Pico's compile commands in your IDE (VS Code) for the C/C++ extension.
@@ -99,7 +108,9 @@ This gives you support for the Pico's compile commands in your IDE (VS Code) for
 }
 ```
 
-### 6.1 Rerun 
+### 6.1 Updating libraries with new headers
+If you want your IDE to discover and use the new headers, simply rebuild the firmware using CMAKE.
+
 
 ## 7. Running the host-side tests (for the erasmus protocol)
 - Run this to compile the tests: 

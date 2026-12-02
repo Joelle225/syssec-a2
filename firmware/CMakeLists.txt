@@ -28,13 +28,15 @@ add_executable(erasmus_prover
     ../common/erasmus_protocol.h
     periodic_app_task.c
     periodic_app_task.h
+    command_handler.c
+    command_handler.h
 )
 
 # This is where folders with headers go
 # Makes /common files accessible to prover
 target_include_directories(erasmus_prover PRIVATE ../common)
 
-# Include libraries, note the erasmus_prover library
+# Include libraries, note the erasmus_prover library which we just created above
 target_link_libraries( 
     erasmus_prover 
     pico_stdlib 
