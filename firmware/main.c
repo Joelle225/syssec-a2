@@ -1,11 +1,11 @@
 // Include Pico libraries
-#include "pico/cyw43_arch.h"
-#include "pico/stdlib.h"
-
+#include "command_handler.h"
 #include "erasmus_buffer.h"
 #include "erasmus_protocol.h"
+#include "measurement_task.h"
 #include "periodic_app_task.h"
-#include "command_handler.h"
+#include "pico/cyw43_arch.h"
+#include "pico/stdlib.h"
 
 #include <stdio.h>
 
@@ -59,17 +59,21 @@ int main(void) {
     // Start the periodic app task
     periodic_app_task_start(PERIODIC_APP_TASK_DEFAULT_PERIOD_MICSEC);
 
+    // Start the self-measurement task
+    measurement_task_start(MEASUREMENT_TASK_DEFAULT_INTERVAL_MS);
 
     int counter = 0;
-    //TODO: We may want it idling instead of always running
-    while (true)
-    {
+    // TODO: We may want it idling instead of always running
+    while (true) {
         // Polls for commands from the terminal, and executes them when received
         command_handler_poll();
 
-        //TODO: remove this when testing since sleep messes things up
-        // Some LED testing
-        // Turn on LED
+        // Runs a self-measurement when due
+        measurement_task_poll();
+
+        // TODO: remove this when testing since sleep messes things up
+        //  Some LED testing
+        //  Turn on LED
         cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, true);
 
         // Wait
