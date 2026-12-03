@@ -1,15 +1,17 @@
 // Include Pico libraries
-#include "pico/stdlib.h"
 #include "pico/cyw43_arch.h"
+#include "pico/stdlib.h"
 
+#include "erasmus_buffer.h"
 #include "erasmus_protocol.h"
 #include "periodic_app_task.h"
 #include "command_handler.h"
 
 #include <stdio.h>
 
-int main(void)
-{
+static struct erasmus_buffer record_buffer;
+
+int main(void) {
     // Initialise USB output
     stdio_init_all();
 
@@ -36,11 +38,23 @@ int main(void)
         testRecord.hmac[i] = (uint8_t)(i + 0xA0);
     }
 
-    // Create a buffer to hold the serialized record and serialize the test record into it
+    // Create a buffer to hold the serialized record and serialize the test
+    // record into it
     uint8_t serializedRecord[ERASMUS_RECORD_SIZE];
     record_serialize(&testRecord, serializedRecord);
-    printf("The record starts with: %02x %02x %02x\n", 
-        serializedRecord[0], serializedRecord[1], serializedRecord[2]);
+    printf("The record starts with: %02x %02x %02x\n", serializedRecord[0],
+           serializedRecord[1], serializedRecord[2]);
+
+    // Check for the ring buffer: store the test record and read it back
+    erasmus_buffer_init(&record_buffer);
+    erasmus_buffer_push(&record_buffer, &testRecord);
+    struct erasmus_record latest;
+    uint32_t n = erasmus_buffer_get_latest(&record_buffer, 1, &latest);
+    printf("Ring buffer: %u bytes, %lu record(s) stored, got %lu back with seq "
+           "%08lx\n",
+           (unsigned)sizeof(record_buffer),
+           (unsigned long)erasmus_buffer_count(&record_buffer),
+           (unsigned long)n, (unsigned long)latest.sequence_nr);
 
     // Start the periodic app task
     periodic_app_task_start(PERIODIC_APP_TASK_DEFAULT_PERIOD_MICSEC);
