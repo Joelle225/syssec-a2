@@ -1,6 +1,6 @@
 #include "command_handler.h"
 #include "periodic_app_task.h"
-
+#include "erasmus_buffer.h"
 
 #include "pico/stdlib.h"
 #include "hardware/sync.h" // For save_and_disable_interrupts and restore_interrupts
@@ -14,6 +14,37 @@
 static char command_buffer[COMMAND_MAX_LENGTH];
 static size_t command_buffer_index = 0;
 
+static void collect_erasmus_records(uint32_t count) {
+    //TODO: Placeholder for the global record buffer, wait for accessor function
+    static struct erasmus_buffer main_record_buffer;
+
+    // We avoid storing this on the stack to prevent stack overflow
+    static struct erasmus_record out[ERASMUS_BUFFER_CAPACITY]; // Buffer to hold the collected records
+
+    // Stop interrupts while collecting records
+    uint32_t save = save_and_disable_interrupts();
+    // Collect the specified number of records
+    uint32_t records_collected = erasmus_buffer_get_latest(&main_record_buffer, count, out);
+    restore_interrupts(save);
+
+    // Tells the verifier how many records were collected
+    printf("collect,%lu\n", (unsigned long)records_collected);
+
+    // Print the collected records serialized
+    for (uint32_t i = 0; i < records_collected; i++) {
+        // Serialize the record
+        uint8_t serialized_record[ERASMUS_RECORD_SIZE];
+        record_serialize(&out[i], serialized_record);
+
+        // Print the serialized record in hex format
+        printf("record,");
+        for (size_t j = 0; j < ERASMUS_RECORD_SIZE; j++) {
+            printf("%02x", serialized_record[j]);
+        }
+        printf("\n");
+    }
+}
+    
 
 static void process_command(const char* command) {
     unsigned long new_value;
@@ -45,8 +76,14 @@ static void process_command(const char* command) {
         restore_interrupts(save);
 
         printf("done\n");
+    } else if (sscanf(command, "collect %lu", &new_value) == 1) {
+        // Collects the specified number of erasmus records and prints them serialized
+        if (new_value > (unsigned long)ERASMUS_BUFFER_CAPACITY || new_value == 0) {
+            printf("error,Collect count is too large or zero. Maximum is %d records.\n", ERASMUS_BUFFER_CAPACITY);
+            return;
+        }
+        collect_erasmus_records((uint32_t)new_value);
     }
-    
     else {
         printf("error,unknown command: %s\n", command);
     }

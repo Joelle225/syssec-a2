@@ -18,7 +18,7 @@ Prover listens on port 4242. Verifier connects to it.
 
 # 3. Message format
 Verifier sends 1 request and prover sends 1 reply.
-magic is arbitrary, could be whatever really.
+The magic value was chosen at random for this project, but can't be changed after the decision.
 
 ## Header
 | Field | Nr. bytes | Type | Reason |
@@ -80,3 +80,14 @@ This is just implemented on the verifier.
 
 ## Log record format
 Whoever takes the parser issue can decide this.
+
+### Command handler output
+| Command | Output |
+|---------|--------|
+| reset | done\n
+| stats | CSV format: "count,mean,variance,max_lateness,missed_runs
+| set_period k | done\n
+| block_execution k | done\n
+| collect k | "collect,k\n" then "record,<hex>\n"
+
+Error are printed like this: "error,<cause>\n"

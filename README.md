@@ -89,8 +89,9 @@ To exit, use ctrl+a and then ctrl+x
 |---------|--------------|--------|
 | reset | Resets the results for the dummy task | NA |
 | stats | Prints the stats for the dummy task (lateness) | (in microseconds) stats,number of runs so far, total lateness, total lateness², longest recorded lateness, number of missed runs
-| set_period k | Change the period used (k) in microseconds to self measure the dummy task |
-| block_execution k | Block interrupts for k microseconds |
+| set_period k | Change the period used (k) in microseconds to self measure the dummy task | NA |
+| block_execution k | Block interrupts for k microseconds | NA |
+| collect k | Collects and prints k up to max number of serialized erasmus records | Number of printed records and the hex value of each record
 
 
 ## 6. Make changes to your IDE
