@@ -1,3 +1,5 @@
+from construct import ConstructError
+
 from .client import ProverClient, ProverError
 from .checks import VerifierState, RecordResult, check_all_records
 from . import protocol
@@ -29,13 +31,12 @@ class CollectionRes:
 
 # Main entrypoint to the verifier's functionality to be used in the testing Framework
 class Verifier:
-    def __init__(self, host_ip, image_path, interval_ms, port = 4242, key_path: Path | None = None, k = 500, tolerance = 0.10, timeout = 5.0):
-        self.host_ip = host_ip # String of IP to query
+    def __init__(self, image_path, interval_ms, serial_port: str | None = None, key_path: Path | None = None, k = 500, tolerance = 0.10, timeout = 5.0):
         self.interval_ms = interval_ms # Interval between fetches/queries
         self.image_path = image_path # String path to the code flashed onto the Pico PI
         self.timeout = timeout # How long to wait before throwing err or retrying
         self.image = Path(image_path).read_bytes() # Actual compiled firmware (optional tbh)
-        self.port = port # Port to use for queries
+        self.serial_port = serial_port # Serial device of the Pico, e.g. /dev/ttyACM0; None = auto-detect
         self.key = protocol.load_key( # Handle loading the keyfile
             key_path if key_path is not None else protocol.KEY_PATH # Either use provided or default location, might error? 
         )
@@ -44,7 +45,7 @@ class Verifier:
         self.collection_count = 0 # numbers CollectionRes.index starting at 1
 
         # load the key and reference image, create the ProverClient and VerifierState
-        self.prover_client = ProverClient(host_ip, port, timeout)
+        self.prover_client = ProverClient(serial_port, timeout)
         self.state = VerifierState(interval_ms, tolerance)
 
     # Send SET_PARAMETERS to the Pico and update the timing used between checks
@@ -56,9 +57,9 @@ class Verifier:
                 break
             except ProverError:
                 raise # prover rejected the parameters: retrying won't help
-            except OSError:
+            except (OSError, ConstructError):
                 if attempt == 1:
-                    raise # network still failing after the retry
+                    raise # link still failing after the retry
                 sleep(0.5)
         self.interval_ms = interval_ms # and update the state's interval_ms the same way
         self.state.interval_ms = interval_ms # don't forget to update the state object too
@@ -71,7 +72,7 @@ class Verifier:
 
         try:
             recs, elapsed_s = self.prover_client.collect(self.k) # sends the network req
-        except (ProverError, OSError, ValueError) as e:
+        except (ProverError, OSError, ValueError, ConstructError) as e:
 
             # Pico errored, save result with empty records (shouldn't have returned any) and move on
             return CollectionRes(
@@ -117,6 +118,9 @@ class Verifier:
                 sleep(every_s) # won't be exact since above calcs also take time @TODO
 
         return res
+
+    def close(self) -> None:
+        self.prover_client.close_connection()
 
     def reset_state(self) -> None:
         # Forget seen seqs/timestamps, e.g. after deliberately rebooting the prover

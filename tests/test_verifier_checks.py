@@ -1,4 +1,4 @@
-# Unit tests for verifier/checks.py (unittest, standard library only).
+# Unit tests for verifier/checks.py (unittest).
 # Run: python3 -m unittest discover -s tests -p "test_verifier*.py"
 #
 # Helper: make_records(n, image, key, hashed_len, interval_ms, start_seq=0)
