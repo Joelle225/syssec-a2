@@ -4,6 +4,8 @@
 
 #include "erasmus_buffer.h"
 #include "erasmus_protocol.h"
+#include "periodic_app_task.h"
+#include "command_handler.h"
 
 #include <stdio.h>
 
@@ -54,13 +56,24 @@ int main(void) {
            (unsigned long)erasmus_buffer_count(&record_buffer),
            (unsigned long)n, (unsigned long)latest.sequence_nr);
 
+    // Start the periodic app task
+    periodic_app_task_start(PERIODIC_APP_TASK_DEFAULT_PERIOD_MICSEC);
+
+
     int counter = 0;
-    while (true) {
+    //TODO: We may want it idling instead of always running
+    while (true)
+    {
+        // Polls for commands from the terminal, and executes them when received
+        command_handler_poll();
+
+        //TODO: remove this when testing since sleep messes things up
+        // Some LED testing
         // Turn on LED
         cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, true);
 
         // Wait
-        sleep_ms(500);
+        /* sleep_ms(500);
 
         // Turn off LED
         cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, false);
@@ -70,6 +83,6 @@ int main(void) {
 
         // Print the counter
         counter++;
-        printf("Blink %d\n", counter);
+        printf("Blink %d\n", counter); */
     }
 }

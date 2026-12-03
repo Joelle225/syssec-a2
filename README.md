@@ -60,6 +60,10 @@ cmake -S firmware -B build
 cmake --build build -j$(nproc)
 ```
 
+### 3.1 Making changes to the firmware
+- Whenever you create a new file for the firmware, you have to add it in the firmware/CMakeLists.txt as well. Specifically in add_executable().
+- If you want access to the Pico libraries for the new files in your IDE, build the firmware (this also removes the errors).
+
 ## 4. Flash the firmware
 - Hold the BOOTSEL button (it's the only one) on the board while plugging in the USB.
 - Copy the .uf2 file in build/ to the drive called RP2350.
@@ -72,13 +76,22 @@ cmake --build build -j$(nproc)
 sudo pacman -S picocom
 ```
 
-- While the Pico is plugged in, run: 
+- While the Pico is plugged in, run (echo so you can see input): 
 ```bash
-picocom /dev/ttyACM0
+picocom --echo /dev/ttyACM0
 ```
 
 This gives you output from the Pico to the terminal.
 To exit, use ctrl+a and then ctrl+x
+
+### 5.1. Supported commands
+| Command | What it does | Output |
+|---------|--------------|--------|
+| reset | Resets the results for the dummy task | NA |
+| stats | Prints the stats for the dummy task (lateness) | (in microseconds) stats,number of runs so far, total lateness, total lateness², longest recorded lateness, number of missed runs
+| set_period k | Change the period used (k) in microseconds to self measure the dummy task |
+| block_execution k | Block interrupts for k microseconds |
+
 
 ## 6. Make changes to your IDE
 This gives you support for the Pico's compile commands in your IDE (VS Code) for the C/C++ extension.
@@ -94,6 +107,10 @@ This gives you support for the Pico's compile commands in your IDE (VS Code) for
     "intelliSenseMode": "linux-gcc-arm"
 }
 ```
+
+### 6.1 Updating libraries with new headers
+If you want your IDE to discover and use the new headers, simply rebuild the firmware using CMAKE.
+
 
 ## 7. Running the host-side tests (for the erasmus protocol)
 - Run this to compile the tests: 
