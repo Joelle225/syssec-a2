@@ -1,11 +1,24 @@
 #include "measurement_task.h"
+#include "../key.h"
+#include "erasmus_buffer.h"
+#include "erasmus_measure.h"
+#include "erasmus_protocol.h"
+#include "hardware/regs/addressmap.h"
+#include "hardware/sync.h"
 #include "pico/stdlib.h"
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stdio.h>
 
+static struct erasmus_buffer record_buffer;
 static repeating_timer_t measure_timer;
 static uint32_t interval_ms = MEASUREMENT_TASK_DEFAULT_INTERVAL_MS;
+static uint32_t hashed_len;
+static uint32_t next_seq = 0; // seq number of next record
+
+// Provided by the SDK's linker script: the first address after our program in
+// flash
+extern char __flash_binary_end;
 
 // Set by the timer interrupt, read and cleared by the main loop.
 static volatile bool measure_due = false;
@@ -18,10 +31,56 @@ static bool measure_timer_callback(repeating_timer_t *rt) {
     return true;
 }
 
+// Prints bytes as lowercase hex, two characters per byte
+static void print_hex(const uint8_t *data, size_t len) {
+    for (size_t i = 0; i < len; i++) {
+        printf("%02x", data[i]);
+    }
+}
+
+static void run_measurement(void) {
+
+    struct erasmus_record record;
+
+    uint32_t saved_interrupts = save_and_disable_interrupts();
+    uint64_t start_micsec = time_us_64();
+
+    int result =
+        erasmus_measure((const uint8_t *)XIP_BASE, hashed_len, next_seq,
+                        start_micsec, HMAC_KEY, HMAC_KEY_len, &record);
+
+    if (result == ERASMUS_MEASURE_OK) {
+        erasmus_buffer_push(&record_buffer, &record);
+        next_seq++;
+    }
+
+    uint64_t end_micsec = time_us_64();
+    restore_interrupts(saved_interrupts);
+
+    if (result != ERASMUS_MEASURE_OK) {
+        perror("error,Measurement failed with code");
+        return;
+    }
+
+    // measured,seq,hashed_len,timestamp,duration,hash,hmac
+    printf("measured,%" PRIu32 ",%" PRIu32 ",%" PRIu64 ",%" PRIu64 ",",
+           record.sequence_nr, record.hashed_len, record.timestamp_micsec,
+           end_micsec - start_micsec);
+    print_hex(record.hash, ERASMUS_HASH_SIZE);
+    printf(",");
+    print_hex(record.hmac, ERASMUS_HMAC_SIZE);
+    printf("\n");
+}
+
 void measurement_task_start(uint32_t new_interval_ms) {
+
+    erasmus_buffer_init(&record_buffer);
+    next_seq = 0;
+
+    hashed_len = (uint32_t)((uintptr_t)&__flash_binary_end - XIP_BASE);
+
     interval_ms = new_interval_ms;
 
-    // Negative delay (same as periodic_app_task.c)
     if (!add_repeating_timer_ms(-(int32_t)interval_ms, measure_timer_callback,
                                 NULL, &measure_timer)) {
         printf("error,Failed to start the measurement timer\n");
@@ -34,7 +93,5 @@ void measurement_task_poll(void) {
     }
     measure_due = false;
 
-    // Phase 1: no measurement yet, just show timestamp
-    uint64_t now = time_us_64();
-    printf("tick,%" PRIu64 "\n", now);
+    run_measurement();
 }

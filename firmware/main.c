@@ -24,6 +24,7 @@ int main(void) {
         return 1;
     }
 
+    /*
     // Add a check for the /common code, serialises a record
     // Copied this from test_protocol.c
     struct erasmus_record testRecord;
@@ -56,6 +57,7 @@ int main(void) {
            (unsigned long)erasmus_buffer_count(&record_buffer),
            (unsigned long)n, (unsigned long)latest.sequence_nr);
 
+    */
     // Start the periodic app task
     periodic_app_task_start(PERIODIC_APP_TASK_DEFAULT_PERIOD_MICSEC);
 
