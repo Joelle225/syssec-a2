@@ -100,6 +100,7 @@ static void process_command(const char* command) {
     } else if (sscanf(command, "test_push %lu", &new_value) == 1) {
         //TODO: Just for tests - Pushes some test records into the test buffer
 
+        // Doubled capacity to test the ring buffer
         if (new_value > (unsigned long)ERASMUS_BUFFER_CAPACITY*2UL || new_value == 0) {
             printf("error,test_push record count must be 1 to %d records.\n", ERASMUS_BUFFER_CAPACITY*2);
             return;

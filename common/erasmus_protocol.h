@@ -78,6 +78,8 @@ void record_serialize(const struct erasmus_record *record, uint8_t output[ERASMU
 // Parse a measurement record from a byte array received over the network. The input array must be ERASMUS_RECORD_SIZE bytes long.
 void record_parse(const uint8_t input[ERASMUS_RECORD_SIZE], struct erasmus_record *record);
 
+
+// These were deisgned for TCP, which we have not implemented
 // Serialize a message header into a byte array, for sending over the network. The output array must be ERASMUS_HEADER_SIZE bytes long.
 void message_header_serialize(const struct erasmus_message_header *header, uint8_t output[ERASMUS_HEADER_SIZE]);
 
