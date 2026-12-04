@@ -23,6 +23,10 @@ extern char __flash_binary_end;
 // Set by the timer interrupt, read and cleared by the main loop.
 static volatile bool measure_due = false;
 
+const struct erasmus_buffer *measurement_task_get_buffer(void) {
+    return &record_buffer;
+}
+
 // Called by the SDK's timer interrupt once every interval_ms, only marks that a
 // measurement is due
 static bool measure_timer_callback(repeating_timer_t *rt) {
