@@ -6,6 +6,7 @@
 #include "erasmus_protocol.h"
 #include "periodic_app_task.h"
 #include "command_handler.h"
+#include "stack_check.h"
 
 #include <stdio.h>
 
@@ -56,9 +57,11 @@ int main(void) {
            (unsigned long)erasmus_buffer_count(&record_buffer),
            (unsigned long)n, (unsigned long)latest.sequence_nr);
 
+    // measurements stack
+    stack_check_meas();
     // Start the periodic app task
     periodic_app_task_start(PERIODIC_APP_TASK_DEFAULT_PERIOD_MICSEC);
-
+    
 
     int counter = 0;
     //TODO: We may want it idling instead of always running
