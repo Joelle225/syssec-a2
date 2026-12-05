@@ -99,3 +99,34 @@ void measurement_task_poll(void) {
 
     run_measurement();
 }
+
+uint32_t measurement_task_get_interval(void) { return interval_ms; }
+
+uint32_t measurement_task_get_hashed_len(void) { return hashed_len; }
+
+bool measurement_task_set_interval(uint32_t new_interval_ms) {
+    if (new_interval_ms < MEASUREMENT_TASK_MIN_INTERVAL_MS ||
+        new_interval_ms > MEASUREMENT_TASK_MAX_INTERVAL_MS) {
+        return false;
+    }
+
+    // Stop the old timer and start one with the new interval. The next
+    // measurement is new_interval_ms from now
+    cancel_repeating_timer(&measure_timer);
+    interval_ms = new_interval_ms;
+    if (!add_repeating_timer_ms(-(int32_t)interval_ms, measure_timer_callback,
+                                NULL, &measure_timer)) {
+        printf("error,Failed to start the measurement timer\n");
+    }
+    return true;
+}
+
+bool measurement_task_set_hashed_len(uint32_t new_hashed_len) {
+    if (new_hashed_len == 0 || new_hashed_len > PICO_FLASH_SIZE_BYTES) {
+        return false;
+    }
+
+    // Read by the next measurement, records already stored keep their value
+    hashed_len = new_hashed_len;
+    return true;
+}
