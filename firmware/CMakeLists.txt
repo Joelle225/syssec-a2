@@ -34,6 +34,8 @@ add_executable(erasmus_prover
     ../common/erasmus_hmac.c       
     ../common/erasmus_measure.c
     ../common/erasmus_buffer.c
+    measurement_task.c
+    measurement_task.h
 )
 
 # This is where folders with headers go

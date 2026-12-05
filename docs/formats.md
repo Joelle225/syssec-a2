@@ -7,6 +7,10 @@
 | timestamp_micsec | uint64_t | 8 | When the measurement was taken in microseconds since boot. Allows verifier to check timing |
 | hash | uint8_t[32] | 32 | Array of 32 bytes. SHA-256 of hashed_len byes of flash. Starts at 0x10000000. Bytes after end of image are read as 0xFF. |
 | hmac | uint8_t[32] | 32 | Array of 32 bytes. HMAC (SHA-256) of the four above fields (sequence nr || hashed_len || timsetamp_micsec || hash) using the hard-coded shared secret. Used by the verifier to check if the record has been tampered with. 
+| set_interval k | done\n (T_M in milliseconds, 100 to 4 000 000) |
+| set_hashed_len k | done\n (bytes, 1 to 4 194 304) |
+| params | "params,<interval_ms>,<hashed_len>\n" |
+| (every T_M, unprompted) | "measured,<seq>,<hashed_len>,<timestamp_us>,<duration_us>,<hash hex>,<hmac hex>\n" |
 
 Total of 80 bytes.
 Stored until overwritten or Pico is rebooted.
