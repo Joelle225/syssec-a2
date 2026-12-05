@@ -34,5 +34,11 @@ bool measurement_task_set_interval(uint32_t interval_ms);
 // Current parameters
 uint32_t measurement_task_get_interval(void);
 uint32_t measurement_task_get_hashed_len(void);
+bool measurement_task_is_enabled(void);
+
+// Turns self-measurement on or off.
+// buffer and sequence numbers are kept. When turned on, the next measurement
+// is interval_ms later.
+void measurement_task_set_enabled(bool enabled);
 
 #endif

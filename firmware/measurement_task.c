@@ -1,10 +1,10 @@
 #include "measurement_task.h"
-#include "../key.h"
 #include "erasmus_buffer.h"
 #include "erasmus_measure.h"
 #include "erasmus_protocol.h"
 #include "hardware/regs/addressmap.h"
 #include "hardware/sync.h"
+#include "key.h"
 #include "pico/stdlib.h"
 #include <inttypes.h>
 #include <stdbool.h>
@@ -15,6 +15,7 @@ static repeating_timer_t measure_timer;
 static uint32_t interval_ms = MEASUREMENT_TASK_DEFAULT_INTERVAL_MS;
 static uint32_t hashed_len;
 static uint32_t next_seq = 0; // seq number of next record
+static bool enabled = false;
 
 // Provided by the SDK's linker script: the first address after our program in
 // flash
@@ -84,6 +85,7 @@ void measurement_task_start(uint32_t new_interval_ms) {
     hashed_len = (uint32_t)((uintptr_t)&__flash_binary_end - XIP_BASE);
 
     interval_ms = new_interval_ms;
+    enabled = true;
 
     if (!add_repeating_timer_ms(-(int32_t)interval_ms, measure_timer_callback,
                                 NULL, &measure_timer)) {
@@ -110,14 +112,17 @@ bool measurement_task_set_interval(uint32_t new_interval_ms) {
         return false;
     }
 
-    // Stop the old timer and start one with the new interval. The next
-    // measurement is new_interval_ms from now
-    cancel_repeating_timer(&measure_timer);
     interval_ms = new_interval_ms;
-    if (!add_repeating_timer_ms(-(int32_t)interval_ms, measure_timer_callback,
-                                NULL, &measure_timer)) {
-        printf("error,Failed to start the measurement timer\n");
+    if (enabled) {
+        cancel_repeating_timer(&measure_timer);
+        measure_due = false;
+        if (!add_repeating_timer_ms(-(int32_t)interval_ms,
+                                    measure_timer_callback, NULL,
+                                    &measure_timer)) {
+            printf("error,Failed to start the measurement timer\n");
+        }
     }
+
     return true;
 }
 
@@ -129,4 +134,25 @@ bool measurement_task_set_hashed_len(uint32_t new_hashed_len) {
     // Read by the next measurement, records already stored keep their value
     hashed_len = new_hashed_len;
     return true;
+}
+
+bool measurement_task_is_enabled(void) { return enabled; }
+
+void measurement_task_set_enabled(bool new_enabled) {
+
+    if (new_enabled == enabled) {
+        return;
+    }
+
+    enabled = new_enabled;
+    if (enabled) {
+        if (!add_repeating_timer_ms(-(int32_t)interval_ms,
+                                    measure_timer_callback, NULL,
+                                    &measure_timer)) {
+            printf("error,Failed to start the measurement timer\n");
+        }
+    } else {
+        cancel_repeating_timer(&measure_timer);
+        measure_due = false;
+    }
 }

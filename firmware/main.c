@@ -64,6 +64,8 @@ int main(void) {
     // Start the self-measurement task
     measurement_task_start(MEASUREMENT_TASK_DEFAULT_INTERVAL_MS);
 
+    cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, true);
+
     int counter = 0;
     // TODO: We may want it idling instead of always running
     while (true) {
@@ -76,7 +78,7 @@ int main(void) {
         // TODO: remove this when testing since sleep messes things up
         //  Some LED testing
         //  Turn on LED
-        cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, true);
+        // cyw43_arch_gpio_put(CYW43_WL_GPIO_LED_PIN, true);
 
         // Wait
         /* sleep_ms(500);
