@@ -10,9 +10,13 @@ class ReaderClient():
             print(f"File not at location {log_location}")
             return None     
 
-    def collect(self, k, current_time):
-        """Takes the last `k` records saved in the ring at timestamp `current_time`"""
+    def collect(self):
+        """Fetches the records as they were fetched by the framework -> replays what happened."""
         self.logfile ... # Is every log entry a record? If they are timestamped, should we be keeping time?
+
+    def collect_simulate(self, k, current_time):
+        """Takes the last `k` records saved in the ring at timestamp `current_time`, can simulate custom T_C"""
+        pass
 
 
     def close_connection(self):

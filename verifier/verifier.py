@@ -95,11 +95,11 @@ class Verifier:
             None
         )
 
-    # Call collect() repeatedly for "collections" amount of times
-    # Keeps retrying till collections tries were successufl
-    # on_collection(result) is called after each collection
     # !! Use the callback in the test framework to handle calling the collection_results.check_all() !!
-    def run(self, collections, every_s, on_collection: Callable[[CollectionRes], None] | None = None):
+    def run_replay(self, collections, every_s, on_collection: Callable[[CollectionRes], None] | None = None):
+        """on_collection(result) is called after each collection
+            This replays the collection calls as they really happened, using the T_C the test framework used.
+        """
         res = list[CollectionRes]() # List to keep track of all results returned by the Pico
 
         c = 0
@@ -118,6 +118,9 @@ class Verifier:
                 sleep(every_s) # won't be exact since above calcs also take time @TODO
 
         return res
+
+    def run_simulate(self):
+        pass
 
     def close(self) -> None:
         self.prover_client.close_connection()
