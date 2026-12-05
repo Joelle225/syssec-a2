@@ -4,7 +4,7 @@ We have just stored the key in the repo directly since this is an experiment.
 If the key is modified, regenerate the C header with:
 
 ```bash
-xxd -r -p hmac_key.hex | xxd -i -n HMAC_KEY > key.h
+xxd -r -p hmac_key.hex | xxd -i -n HMAC_KEY > common/key.h
 ```
 
 ---
@@ -60,8 +60,12 @@ cmake -S firmware -B build
 cmake --build build -j$(nproc)
 ```
 
+### 3.1 Making changes to the firmware
+- Whenever you create a new file for the firmware, you have to add it in the firmware/CMakeLists.txt as well. Specifically in add_executable().
+- If you want access to the Pico libraries for the new files in your IDE, build the firmware (this also removes the errors).
+
 ## 4. Flash the firmware
-- Hold the BOOTSEL button on the board while plugging in the USB.
+- Hold the BOOTSEL button (it's the only one) on the board while plugging in the USB.
 - Copy the .uf2 file in build/ to the drive called RP2350.
 
 ## 5. Serial output
@@ -72,13 +76,16 @@ cmake --build build -j$(nproc)
 sudo pacman -S picocom
 ```
 
-- While the Pico is plugged in, run: 
+- While the Pico is plugged in, run (echo so you can see input): 
 ```bash
-picocom /dev/ttyACM0
+picocom --echo /dev/ttyACM0
 ```
 
 This gives you output from the Pico to the terminal.
 To exit, use ctrl+a and then ctrl+x
+
+### 5.1. Supported commands
+See formats.md
 
 ## 6. Make changes to your IDE
 This gives you support for the Pico's compile commands in your IDE (VS Code) for the C/C++ extension.
@@ -95,21 +102,25 @@ This gives you support for the Pico's compile commands in your IDE (VS Code) for
 }
 ```
 
-## 7. Running the host-side tests (for the erasmus protocol)
-- Run this to compile the tests: 
-```bash
-gcc -std=c11 -Wall -Wextra -I common tests/test_protocol.c common/erasmus_protocol.c -o tests/test_protocol
-```
+### 6.1 Updating libraries with new headers
+If you want your IDE to discover and use the new headers, simply rebuild the firmware using CMAKE.
 
-- Then run the compiled programme with:
-```bash
-./tests/test_protocol
-```
 
-- Check with Python:
+## 7. Using picocom for logging and check a record
+1. Start a log session, collect k records and quit ctrl+a + ctrl+x:
 ```bash
-python3 tests/test_protocol_py_check.py
+picocom --echo --logfile session.log /dev/ttyACM0
 ```
+Output to /session.log
+2. Decode the record:
+```bash
+python3 -c "import struct,sys; d=bytes.fromhex(sys.argv[1].split(',')[1]); s,l,t,h,m=struct.unpack('<IIQ32s32s',d); print('seq',s,'len',l,'ts',t); print('hash',h.hex()); print('hmac',m.hex())" "<paste record here>"
+```
+3. Use the numbers from 2. to calculate the expected values
+```bash
+python3 tools/reference_measure.py build/erasmus_prover.bin --length <len> --seq <seq> --ts <ts>
+```
+4. Compare 2. and 3.
 
 ## 8. Debug probe (ask Thomas if you need it)
 ### 8.1. Install OpenOCD
@@ -178,5 +189,26 @@ continue
 Current fw version is 2.3.1
 - Get the firmware from (.uf2 file): https://github.com/raspberrypi/debugprobe.git
 
-## 10. Troubleshooting
+## 9. Using the Pico's Wi-Fi  
+The Pico's SDK uses lwIP, which requires a file called lwipopts.h for configuration. Ours is located in firmware/
+It was retrieved from raspberrypi/pico-examples pico_w/wifi/wifi_scan/lwipopts.h and pico_w/wifi/lwipopts_examples_common.h, after which we merged it.
+
+
+## 90. Troubleshooting
 Ask Thomas
+
+## 99. Other
+### Running the host-side tests (for the erasmus protocol)
+- Run this to compile the tests: 
+```bash
+gcc -std=c11 -Wall -Wextra -I common tests/test_protocol.c common/erasmus_protocol.c -o tests/test_protocol
+```
+
+- Then run the compiled programme with:
+```bash
+./tests/test_protocol
+```
+
+- Check with Python:
+```bash
+python3 tests/test_protocol_py_check.py

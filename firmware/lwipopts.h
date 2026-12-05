@@ -2,8 +2,10 @@
 #define _LWIPOPTS_H
 
 // Retrieved from raspberrypi/pico-examples pico_w/wifi/wifi_scan/lwipopts.h and pico_w/wifi/lwipopts_examples_common.h
+// Configuration file that specifies networking (LWIP) settings
 
-// We need this config-file for the WiFi in issue #7
+// This is only used when we implement WiFi in issue #7
+
 
 // Common settings used in most of the pico_w examples
 // (see https://www.nongnu.org/lwip/2_1_x/group__lwip__opts.html for details)
