@@ -1,5 +1,5 @@
 #include "measurement_task.h"
-#include "../key.h"
+#include "../common/key.h"
 #include "erasmus_buffer.h"
 #include "erasmus_measure.h"
 #include "erasmus_protocol.h"

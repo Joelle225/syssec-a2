@@ -1,11 +1,11 @@
 #include "command_handler.h"
 #include "periodic_app_task.h"
 #include "erasmus_buffer.h"
-
-// For testing
 #include "erasmus_measure.h"
-#include "key.h"
-#include "hardware/regs/addressmap.h"
+
+/* // For testing
+#include "../common/key.h"
+#include "hardware/regs/addressmap.h" */
 
 #include "hardware/sync.h" // For save_and_disable_interrupts and restore_interrupts
 #include "pico/stdlib.h"
@@ -22,12 +22,15 @@
 static char command_buffer[COMMAND_MAX_LENGTH];
 static size_t command_buffer_index = 0;
 
-//TODO: Temporary global test record buffer, comment out when we have the actual buffer
+/* 
+// Test code
 static struct erasmus_buffer main_record_buffer;
 static uint32_t test_sequence_number = 0; // Global sequence number for test records
+ */
 
 static void collect_erasmus_records(uint32_t count) {
-    //TODO: Get the real global record buffer, wait for accessor function
+    // Get the the pointer to the main erasmus record buffer
+    const struct erasmus_buffer *main_record_buffer = measurement_task_get_buffer();
 
     // We avoid storing this on the stack to prevent stack overflow
     static struct erasmus_record out[ERASMUS_BUFFER_CAPACITY]; // Buffer to hold the collected records
@@ -35,7 +38,7 @@ static void collect_erasmus_records(uint32_t count) {
     // Stop interrupts while collecting records
     uint32_t save = save_and_disable_interrupts();
     // Collect the specified number of records
-    uint32_t records_collected = erasmus_buffer_get_latest(&main_record_buffer, count, out);
+    uint32_t records_collected = erasmus_buffer_get_latest(main_record_buffer, count, out);
     restore_interrupts(save);
 
     // Tells the verifier how many records were collected
@@ -130,15 +133,18 @@ static void process_command(const char* command) {
         }
         collect_erasmus_records((uint32_t)new_value);
     } else if (sscanf(command, "test_push %lu", &new_value) == 1) {
-        //TODO: Just for tests - Pushes some test records into the test buffer
+        printf("error,Test push command is disabled in this build.\n");
+        return;
 
+        //Just for tests - Pushes some test records into the test buffer
+        /* 
         // Doubled capacity to test the ring buffer
         if (new_value > (unsigned long)ERASMUS_BUFFER_CAPACITY*2UL || new_value == 0) {
             printf("error,test_push record count must be 1 to %d records.\n", ERASMUS_BUFFER_CAPACITY*2);
             return;
         }
 
-        erasmus_buffer_init(&main_record_buffer); // Initialize the test buffer
+        //erasmus_buffer_init(&main_record_buffer); // Initialize the test buffer
 
         // Push the number of test records into the buffer
         for (uint32_t i = 0; i < new_value; i++) {
@@ -153,7 +159,7 @@ static void process_command(const char* command) {
             erasmus_buffer_push(&main_record_buffer, &temp_record);
             test_sequence_number++; // Increment the sequence number for the next record
         }
-        printf("done\n");
+        printf("done\n"); */
     } else {
         printf("error,unknown command: %s\n", command);
     }

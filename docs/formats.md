@@ -7,21 +7,14 @@
 | timestamp_micsec | uint64_t | 8 | When the measurement was taken in microseconds since boot. Allows verifier to check timing |
 | hash | uint8_t[32] | 32 | Array of 32 bytes. SHA-256 of hashed_len byes of flash. Starts at 0x10000000. Bytes after end of image are read as 0xFF. |
 | hmac | uint8_t[32] | 32 | Array of 32 bytes. HMAC (SHA-256) of the four above fields (sequence nr || hashed_len || timsetamp_micsec || hash) using the hard-coded shared secret. Used by the verifier to check if the record has been tampered with. 
-| set_interval k | done\n (T_M in milliseconds, 100 to 4 000 000) |
-| set_hashed_len k | done\n (bytes, 1 to 4 194 304) |
-| params | "params,<interval_ms>,<hashed_len>\n" |
-| (every T_M, unprompted) | "measured,<seq>,<hashed_len>,<timestamp_us>,<duration_us>,<hash hex>,<hmac hex>\n" |
 
 Total of 80 bytes.
 Stored until overwritten or Pico is rebooted.
 
 # 2. USB serial communication
 Verifier and experiments can talk to the prover by using the "/dev/ttyACM0" serial.
-Every message is one line ending with \n
 List of commands are in the readme.
 For pure outut check section 4.4. or the code
-Keep in mind that an erasmus measurement line (section 4.4) can appear between the command handler's output. The test framework script and verifer should therefore match resonses by their prefix and not just read the next line. 
-It is recommended that the test framework script reads continuously.
 
 # 2.1 Error codes
 "error,Period is too long or zero. Maximum is %d microseconds.\n", COMMAND_MAX_TIME
@@ -67,7 +60,14 @@ How often the verifier asks for records from the prover.
 This is just implemented on the verifier.
 
 ## 4.4. Log record format
-The Pico will print after a measurement has been performed.
+- The Pico will print after a measurement has been performed.
+- Parsers should skip lines they don't expect
+- Every message is one line ending with \n
+- Keep in mind that an erasmus measurement line can appear between the command handler's output. The test framework script and verifer should therefore match resonses by their prefix and not just read the next line. 
+- It is recommended that the test framework script reads continuously.
+
+Suggested format: laptop timestamp | a space | the original line from the prover
+
 ### Prover output
 | Command | Output | What it does |
 |---------|--------|--------------|
@@ -79,6 +79,10 @@ The Pico will print after a measurement has been performed.
 | test_push k | done\n | Creates k number of erasmus test records |
 | NA, unpromted | "measured,<seq,hashed_len,timestamp,duration,hash,hmac\n>"|
 | NA, unprompted | Errors are printed like this: "error,<cause>\n" |
+| set_interval k | done\n (T_M in milliseconds, 100 to 4 000 000) |
+| set_hashed_len k | done\n (bytes, 1 to 4 194 304) |
+| params | "params,<interval_ms>,<hashed_len>\n" |
+| (every T_M, unprompted) | "measured,<seq>,<hashed_len>,<timestamp_us>,<duration_us>,<hash hex>,<hmac hex>\n" |
 
 ------
 ------

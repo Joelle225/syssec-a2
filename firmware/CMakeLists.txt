@@ -24,6 +24,7 @@ pico_sdk_init()
 # Added the header file here for clarity, we can also add lwipopts.h explicitly after starting issue #7 
 add_executable(erasmus_prover 
     main.c 
+    ../common/key.h
     ../common/erasmus_protocol.c
     ../common/erasmus_protocol.h
     periodic_app_task.c
