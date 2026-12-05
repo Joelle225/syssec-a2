@@ -1,5 +1,11 @@
 #include "command_handler.h"
 #include "periodic_app_task.h"
+#include "erasmus_buffer.h"
+
+// For testing
+#include "erasmus_measure.h"
+#include "key.h"
+#include "hardware/regs/addressmap.h"
 
 #include "hardware/sync.h" // For save_and_disable_interrupts and restore_interrupts
 #include "pico/stdlib.h"
@@ -16,7 +22,48 @@
 static char command_buffer[COMMAND_MAX_LENGTH];
 static size_t command_buffer_index = 0;
 
-static void process_command(const char *command) {
+//TODO: Temporary global test record buffer, comment out when we have the actual buffer
+static struct erasmus_buffer main_record_buffer;
+static uint32_t test_sequence_number = 0; // Global sequence number for test records
+
+static void collect_erasmus_records(uint32_t count) {
+    //TODO: Get the real global record buffer, wait for accessor function
+
+    // We avoid storing this on the stack to prevent stack overflow
+    static struct erasmus_record out[ERASMUS_BUFFER_CAPACITY]; // Buffer to hold the collected records
+
+    // Stop interrupts while collecting records
+    uint32_t save = save_and_disable_interrupts();
+    // Collect the specified number of records
+    uint32_t records_collected = erasmus_buffer_get_latest(&main_record_buffer, count, out);
+    restore_interrupts(save);
+
+    // Tells the verifier how many records were collected
+    printf("collect,%lu\n", (unsigned long)records_collected);
+
+    // Print the collected records serialized
+    for (uint32_t i = 0; i < records_collected; i++) {
+        // Serialize the record
+        uint8_t serialized_record[ERASMUS_RECORD_SIZE];
+        record_serialize(&out[i], serialized_record);
+
+        // Print the serialized record in hex format
+        char line[2*ERASMUS_RECORD_SIZE + 1]; // Buffer to hold the hex representation of a serialized record
+
+        for (size_t j = 0; j < ERASMUS_RECORD_SIZE; j++) {
+            // Convert each byte to hex and append to the line
+            // &line[2*j] is the address in the line buffer where the next two hex characters will be written
+            // 3 is the maximum number of characters to write (2 for the hex representation and 1 for the null terminator) 
+            // %02x formats the byte as a two-digit hexadecimal number, with leading zeros if necessary 
+            // serialized_record[j] is the byte to be converted to hex
+            snprintf(&line[2*j], 3, "%02x", serialized_record[j]);
+        }
+        printf("record,%s\n", line); // Add a newline after each record
+    }
+}
+    
+
+static void process_command(const char* command) {
     unsigned long new_value;
 
     // If you wish to add more commands, just add another else if block here
@@ -53,7 +100,6 @@ static void process_command(const char *command) {
 
         printf("done\n");
     }
-
     else if (sscanf(command, "set_interval %lu", &new_value) == 1) {
         // Changes T_M (milliseconds), takes effect from the next measurement
         if (!measurement_task_set_interval((uint32_t)new_value)) {
@@ -76,6 +122,38 @@ static void process_command(const char *command) {
         printf("params,%lu,%lu\n",
                (unsigned long)measurement_task_get_interval(),
                (unsigned long)measurement_task_get_hashed_len());
+    } else if (sscanf(command, "collect %lu", &new_value) == 1) {
+        // Collects the specified number of erasmus records and prints them serialized
+        if (new_value > (unsigned long)ERASMUS_BUFFER_CAPACITY || new_value == 0) {
+            printf("error,Collect count is too large or zero. Maximum is %d records.\n", ERASMUS_BUFFER_CAPACITY);
+            return;
+        }
+        collect_erasmus_records((uint32_t)new_value);
+    } else if (sscanf(command, "test_push %lu", &new_value) == 1) {
+        //TODO: Just for tests - Pushes some test records into the test buffer
+
+        // Doubled capacity to test the ring buffer
+        if (new_value > (unsigned long)ERASMUS_BUFFER_CAPACITY*2UL || new_value == 0) {
+            printf("error,test_push record count must be 1 to %d records.\n", ERASMUS_BUFFER_CAPACITY*2);
+            return;
+        }
+
+        erasmus_buffer_init(&main_record_buffer); // Initialize the test buffer
+
+        // Push the number of test records into the buffer
+        for (uint32_t i = 0; i < new_value; i++) {
+            struct erasmus_record temp_record;
+            uint64_t timestamp = time_us_64(); // Get the current timestamp in microseconds  
+            int result = erasmus_measure((const uint8_t *)XIP_BASE, 16*1024, test_sequence_number, timestamp, HMAC_KEY, sizeof(HMAC_KEY), &temp_record);
+            if (result != ERASMUS_MEASURE_OK) {
+                printf("error,Failed to create test record (%d).\n", result);
+                return;
+            }
+            // Push the record into the buffer
+            erasmus_buffer_push(&main_record_buffer, &temp_record);
+            test_sequence_number++; // Increment the sequence number for the next record
+        }
+        printf("done\n");
     } else {
         printf("error,unknown command: %s\n", command);
     }

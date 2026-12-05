@@ -10,3 +10,4 @@
 - If a measurement takes longer than T_M, timer ticks merge and a measurement is skipped. sequence_nr only counts measurements that happened, so this shows up as a gap in the timestamps, not in sequence_nr. Keep T_M well above the measured duration.
 - Changing T_M restarts the timer: the next measurement happens T_M after the command, without skipping a sequence number. Changing hashed_len applies to the next measurement. Records already stored keep their old hashed_len.
 - A hashed_len longer than the firmware image also hashes leftover flash contents, which the verifier can only reproduce if that flash was erased first.
+- Message header is not in use, was built for TCP, and is tested, so future work can use it.
