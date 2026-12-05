@@ -78,8 +78,16 @@ void stack_check_meas(void) {
 
         stack_check_fill();
 
+        // added while energy
+        // time before measurement - interupts off
+        uint64_t time_start = time_us_64();
+
         // flash start
         int result = erasmus_measure((const uint8_t *)XIP_BASE, sizes[i], i, time_us_64(), test_key, 32, &record);
+
+        // added while energy
+        // time after measurement
+        uint64_t time_end = time_us_64();
 
         uint32_t used = stack_check_count();
 
@@ -93,6 +101,9 @@ void stack_check_meas(void) {
             printf("stack_used,error,measure failed with %d\n", result);
         } else {
             printf("stack_used,%lu,%lu,%lu,%lu\n", (unsigned long)sizes[i], (unsigned long)meas_only, (unsigned long)used, (unsigned long)stack_size);
+            // added while energy
+            // microseconds how long measurement took
+            printf("measure_time,%lu,%llu\n", (unsigned long)sizes[i], (unsigned long long)(time_end - time_start));
         }
     }
 }
