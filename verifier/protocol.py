@@ -1,5 +1,5 @@
-# ERASMUS message formats (see docs/formats.md), declared with the construct library.
-# Must stay byte-for-byte in sync with common/erasmus_protocol.h.
+# ERASMUS message formats as taken from docs/formats.md, declared using construct lib.
+# https://pypi.org/project/construct/
 
 from enum import IntEnum
 from pathlib import Path
@@ -14,7 +14,7 @@ VERSION = 1
 
 HEADER_SIZE = 6
 RECORD_SIZE = 80
-HMAC_INPUT_LENGTH = 48  # the HMAC covers the first 48 bytes of a record
+HMAC_INPUT_LENGTH = 48  # HMAC covers the first 48 bytes of a record
 
 KEY_PATH = Path(__file__).resolve().parent.parent / "hmac_key.hex"
 

@@ -27,7 +27,7 @@ class ProverClient:
     # A short read (timeout) or malformed reply raises a construct ConstructError.
     def request(self, msg_type, **body):
         """Send single message, return (reply, elapsed_seconds)"""
-        self.serial.reset_input_buffer()  # drop leftovers from an earlier, failed exchange
+        self.serial.reset_input_buffer()  # drops buffered frames from any failed exchanges
         start = time.perf_counter()
         self.serial.write(protocol.Message.build(dict(type=msg_type, body=body)))
         # serial.read(n) waits for n bytes or the timeout; construct can't parse the nested body
@@ -47,7 +47,7 @@ class ProverClient:
             raise ValueError(f"expected ACKNOWLEDGMENT, got type {reply.type}")
 
     def collect(self, k):
-        # Ask for k records and returns (records, elapsed_s)
+        """# Queries k records, returns (records, elapsed_s)"""
         reply, elapsed_s = self.request(protocol.MessageType.COLLECTION_REQUEST, k=k)
         if reply.type != protocol.MessageType.COLLECTION_RESPONSE:
             raise ValueError(f"expected header COLLECTION_RESPONSE but got header type: {reply.type}")
