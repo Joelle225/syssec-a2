@@ -18,6 +18,9 @@ BUFFER_RECORDS = 500
 STACK_USED = 1508
 STACK_SIZE = 2048
 
+# the part only erasmus_measure uses
+MEASURE_STACK = 810
+
 
 def find_group(section, filename):
     # what part of code did that
@@ -131,6 +134,7 @@ def print_stack():
     print("STACK (core 0)")
     print(f"  used                                {STACK_USED:8} bytes  ({percent:.1f}% of {STACK_SIZE} bytes)")
     print(f"  free                                {free_bytes:8} bytes")
+    print(f"  measurement only                    {MEASURE_STACK:8} bytes")
     print()
 
 
