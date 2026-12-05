@@ -3,6 +3,7 @@
 
 #include "pico/stdlib.h"
 #include "hardware/regs/addressmap.h"
+#include "hardware/sync.h"
 
 #include <stdio.h>
 
@@ -68,6 +69,13 @@ void stack_check_meas(void) {
     struct erasmus_record record;
 
     for (int i = 0; i < 6; i++) {
+        // interrupts off
+        uint32_t saved = save_and_disable_interrupts();
+
+        // used stack
+        char here;
+        uint32_t before = &__StackTop - &here;
+
         stack_check_fill();
 
         // flash start
@@ -75,10 +83,16 @@ void stack_check_meas(void) {
 
         uint32_t used = stack_check_count();
 
+        // interrupts back on
+        restore_interrupts(saved);
+
+        // only the part the measurement used
+        uint32_t meas_only = used - before;
+
         if (result != ERASMUS_MEASURE_OK) {
             printf("stack_used,error,measure failed with %d\n", result);
         } else {
-            printf("stack_used,%lu,%lu,%lu\n", (unsigned long)sizes[i], (unsigned long)used, (unsigned long)stack_size);
+            printf("stack_used,%lu,%lu,%lu,%lu\n", (unsigned long)sizes[i], (unsigned long)meas_only, (unsigned long)used, (unsigned long)stack_size);
         }
     }
 }

@@ -15,13 +15,25 @@ def make_run_folder(name):
     os.makedirs(folder)
     return folder
 
+def get_firmware_version():
+    # ask git commit -> who done it 
+    output = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True)
+    version = output.stdout.strip()
+
+    # empty 
+    if version == "":
+        version = "unknown"
+    return version
+
 
 def save_parameters(folder, settings):
     filename = os.path.join(folder, "parameters.txt")
     file = open(filename, "w")
     file.write(f"name: {settings.name}\n")
     file.write(f"date: {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
-    file.write(f"pico address: {settings.host}\n")
+    # file.write(f"pico address: {settings.host}\n")
+    file.write(f"firmware commit: {get_firmware_version()}\n")
+    file.write(f"pico port: {settings.port}\n")
     file.write(f"firmware file: {settings.image}\n")
     file.write(f"hashed_len: {settings.hashed_len}\n")
     file.write(f"tm_ms: {settings.tm_ms}\n")
@@ -52,14 +64,14 @@ def save_collection(filename, result):
     if result.records is not None:
         for record in result.records:
             number_of_records = number_of_records + 1
-            if record.passed:
+            if record.passed == True:
                 passed = passed + 1
-            else:
+            elif record.passed == False:
                 failed = failed + 1
 
     response_time_ms = ""
-    if result.request_to_response_s is not None:
-        response_time_ms = round(result.request_to_response_s * 1000, 3)
+    if result.request is not None:
+        response_time_ms = round(result.request * 1000, 3)
 
     error = ""
     if result.error is not None:
@@ -67,7 +79,7 @@ def save_collection(filename, result):
 
     file = open(filename, "a", newline="")
     writer = csv.writer(file)
-    writer.writerow([result.index, round(result.started_at, 6), response_time_ms, number_of_records, passed, failed, error])
+    writer.writerow([result.index, round(result.start, 6), response_time_ms, number_of_records, passed, failed, error])
     file.close()
 
 
@@ -75,7 +87,8 @@ def save_collection(filename, result):
 
 class FakeSettings:
     name = "fake"
-    host = "192.168.1.50"
+    #host = "192.168.1.50"
+    port = "COM5"
     image = "erasmus_prover.bin"
     hashed_len = 65536
     tm_ms = 1000
@@ -91,8 +104,8 @@ class FakeRecord:
 class FakeCollection:
     def __init__(self, index, response_time_s, records, error):
         self.index = index
-        self.started_at = time.time()
-        self.request_to_response_s = response_time_s
+        self.start = time.time()
+        self.request = response_time_s
         self.records = records
         self.error = error
 
