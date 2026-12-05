@@ -1,6 +1,7 @@
 from construct import ConstructError
 
-from .client import ProverClient, ProverError
+from .log_reader import ReaderClient
+from .client import ProverError
 from .checks import VerifierState, RecordResult, check_all_records
 from . import protocol
 from pathlib import Path
@@ -34,9 +35,7 @@ class Verifier:
     def __init__(self, image_path, interval_ms, serial_port: str | None = None, key_path: Path | None = None, k = 500, tolerance = 0.10, timeout = 5.0):
         self.interval_ms = interval_ms # Interval between fetches/queries
         self.image_path = image_path # String path to the code flashed onto the Pico PI
-        self.timeout = timeout # How long to wait before throwing err or retrying
         self.image = Path(image_path).read_bytes() # Actual compiled firmware (optional tbh)
-        self.serial_port = serial_port # Serial device of the Pico, e.g. /dev/ttyACM0; None = auto-detect
         self.key = protocol.load_key( # Handle loading the keyfile
             key_path if key_path is not None else protocol.KEY_PATH # Either use provided or default location, might error? 
         )
@@ -45,15 +44,16 @@ class Verifier:
         self.collection_count = 0 # numbers CollectionRes.index starting at 1
 
         # load the key and reference image, create the ProverClient and VerifierState
-        self.prover_client = ProverClient(serial_port, timeout)
+        self.prover_client = ReaderClient() # Old: ProverClient(serial_port, timeout), we now use a log.txt based method
         self.state = VerifierState(interval_ms, tolerance)
 
     # Send SET_PARAMETERS to the Pico and update the timing used between checks
     # This can raise a client.ProverError if the prover replies with any ERROR (see protocol for possible headers)
     def set_parameters(self, hashed_len: int, interval_ms: int) -> None:
+        """For the reader model, now only sets self state, does not send over wire to Pico"""
         for attempt in range(2):
             try:
-                self.prover_client.set_parameters(hashed_len, interval_ms)
+                # self.prover_client.set_parameters(hashed_len, interval_ms)
                 break
             except ProverError:
                 raise # prover rejected the parameters: retrying won't help

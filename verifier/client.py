@@ -1,3 +1,9 @@
+#####################
+##
+## This file is no longer in use, it should be ommitted from hand-in or grading!
+##
+#####################
+
 import time
 
 import serial
