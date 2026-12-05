@@ -85,17 +85,7 @@ This gives you output from the Pico to the terminal.
 To exit, use ctrl+a and then ctrl+x
 
 ### 5.1. Supported commands
-| Command | What it does | Output |
-|---------|--------------|--------|
-| reset | Resets the results for the dummy task | done\n |
-| stats | Prints the stats for the dummy task (lateness) | (in microseconds) stats,number of runs so far, total lateness, total lateness², longest recorded lateness, number of missed runs
-| set_period k | Change the period used (k) in microseconds to self measure the dummy task | done\n |
-| block_execution k | Block interrupts for k microseconds | done\n |
-| collect k | Collects and prints k up to max number of serialized erasmus records | Number of printed records and the hex value of each record
-| test_push k | Creates k number of erasmus test records | done\n |
-
-Errors give an error,<reason> message
-
+See formats.md
 
 ## 6. Make changes to your IDE
 This gives you support for the Pico's compile commands in your IDE (VS Code) for the C/C++ extension.

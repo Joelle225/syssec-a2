@@ -14,8 +14,10 @@ Stored until overwritten or Pico is rebooted.
 # 2. USB serial communication
 Verifier and experiments can talk to the prover by using the "/dev/ttyACM0" serial.
 Every message is one line ending with \n
-The Pico does not send anything unpromted except for some startup messages. List of commands are in the readme.
+List of commands are in the readme.
 For pure outut check section 4.4. or the code
+Keep in mind that an erasmus measurement line (section 4.4) can appear between the command handler's output. The test framework script and verifer should therefore match resonses by their prefix and not just read the next line. 
+It is recommended that the test framework script reads continuously.
 
 # 2.1 Error codes
 "error,Period is too long or zero. Maximum is %d microseconds.\n", COMMAND_MAX_TIME
@@ -61,17 +63,19 @@ How often the verifier asks for records from the prover.
 This is just implemented on the verifier.
 
 ## 4.4. Log record format
-### Command handler output
-| Command | Output |
-|---------|--------|
-| reset | done\n |
-| stats | CSV format: "count,mean,variance,max_lateness,missed_runs |
-| set_period k | done\n |
-| block_execution k | done\n |
-| collect k | "collect,k\n" then "record,<hex>\n" |
-| test_push k | done\n |
+The Pico will print after a measurement has been performed.
+### Prover output
+| Command | Output | What it does |
+|---------|--------|--------------|
+| reset | done\n | Resets the results for the dummy task |
+| stats | CSV format: "stats,count,mean,variance,max_lateness,missed_runs | Prints the stats for the dummy task (lateness) in microseconds |
+| set_period k | done\n | Change the period used (k) in microseconds to self measure the dummy task |
+| block_execution k | done\n | Block interrupts for k microseconds |
+| collect k | "collect,k\n" then "record,<hex>\n" | Collects and prints k up to max number of serialized erasmus records |
+| test_push k | done\n | Creates k number of erasmus test records |
+| NA, unpromted | "measured,<seq,hashed_len,timestamp,duration,hash,hmac\n>"|
+| NA, unprompted | Errors are printed like this: "error,<cause>\n" |
 
-Error are printed like this: "error,<cause>\n"
 ------
 ------
 
