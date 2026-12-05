@@ -85,13 +85,7 @@ This gives you output from the Pico to the terminal.
 To exit, use ctrl+a and then ctrl+x
 
 ### 5.1. Supported commands
-| Command | What it does | Output |
-|---------|--------------|--------|
-| reset | Resets the results for the dummy task | NA |
-| stats | Prints the stats for the dummy task (lateness) | (in microseconds) stats,number of runs so far, total lateness, total lateness², longest recorded lateness, number of missed runs
-| set_period k | Change the period used (k) in microseconds to self measure the dummy task |
-| block_execution k | Block interrupts for k microseconds |
-
+See formats.md
 
 ## 6. Make changes to your IDE
 This gives you support for the Pico's compile commands in your IDE (VS Code) for the C/C++ extension.

@@ -5,3 +5,4 @@
 - (really a limitaion) a missed run for the dummy task is not actually "missed" the execution just gets postponed until the interrupr ends. What this means in practice is that if multiple events were to take place during an interrupt, they'll get executed immediately after the interrupt ends instead of with a wait between.
 - The ring buffer lives in RAM only, so all stored records are lost on reboot (the verifier sees sequence_nr restart).
 - The ring buffer is not interrupt/thread safe. The firmware must make sure a push (measurement) and a get_latest (collection) never run at the same time, e.g. with a critical section.
+Message header is not in use, was built for TCP, and is tested, so future work can use it.

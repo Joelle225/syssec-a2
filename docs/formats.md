@@ -11,6 +11,75 @@
 Total of 80 bytes.
 Stored until overwritten or Pico is rebooted.
 
+# 2. USB serial communication
+Verifier and experiments can talk to the prover by using the "/dev/ttyACM0" serial.
+Every message is one line ending with \n
+List of commands are in the readme.
+For pure outut check section 4.4. or the code
+Keep in mind that an erasmus measurement line (section 4.4) can appear between the command handler's output. The test framework script and verifer should therefore match resonses by their prefix and not just read the next line. 
+It is recommended that the test framework script reads continuously.
+
+# 2.1 Error codes
+"error,Period is too long or zero. Maximum is %d microseconds.\n", COMMAND_MAX_TIME
+"error,Block time is too long or zero. Maximum is %d microseconds.\n", COMMAND_MAX_TIME
+"error,Collect count is too large or zero. Maximum is %d records.\n", ERASMUS_BUFFER_CAPACITY
+"error,test_push record count must be 1 to %d records.\n", ERASMUS_BUFFER_CAPACITY*2
+"error,Failed to create test record (%d).\n", result
+"error,unknown command: %s\n", command
+"error,Command buffer overflow. Command too long.\n"
+
+# 3. ERASMUS record collection
+collect k command results in the following output:
+"collect,k\n"
+Then:
+"record,<160 hex characters>\n"
+This is the 80-byte serialised record (little-endian).
+
+# 4 Miscellaneous 
+## 4.1. Byte order
+Both the Pico and our laptops are little-endian (least significant byte is store and sent first), so let's just go with that for simplicity's sake.
+
+E.g. 0x1092 will appear as 92 10 
+
+## 4.2. Settings
+### Buffer size
+Pico keeps **500** records before overwriting. This is 40 KB of the Pico's RAM.
+
+### Shared secret (HMAC key)
+32-byte test value hard-coded on both the prover and verifier.
+**HMAC Key:**
+0xbd, 0xda, 0x1d, 0x79, 0x71, 0x11, 0x87, 0x3a, 0xb8, 0x37, 0x94, 0x54,0xb4, 0x0b, 0x41, 0x32, 0x13, 0xb3, 0xed, 0x35, 0xcf, 0xd8, 0x13, 0x88, 0x02, 0x32, 0x54, 0xda, 0x38, 0x92, 0x9c, 0x55
+
+
+## 4.3. Configurable options
+### Hashed size (hashed_len):
+Number of bytes of the firmware that should be hashed.
+
+### Measurement interval (interval_milsec): 
+How often the prover saves a record (in milliseconds)
+
+### Verifier request interval
+How often the verifier asks for records from the prover.
+This is just implemented on the verifier.
+
+## 4.4. Log record format
+The Pico will print after a measurement has been performed.
+### Prover output
+| Command | Output | What it does |
+|---------|--------|--------------|
+| reset | done\n | Resets the results for the dummy task |
+| stats | CSV format: "stats,count,mean,variance,max_lateness,missed_runs | Prints the stats for the dummy task (lateness) in microseconds |
+| set_period k | done\n | Change the period used (k) in microseconds to self measure the dummy task |
+| block_execution k | done\n | Block interrupts for k microseconds |
+| collect k | "collect,k\n" then "record,<hex>\n" | Collects and prints k up to max number of serialized erasmus records |
+| test_push k | done\n | Creates k number of erasmus test records |
+| NA, unpromted | "measured,<seq,hashed_len,timestamp,duration,hash,hmac\n>"|
+| NA, unprompted | Errors are printed like this: "error,<cause>\n" |
+
+------
+------
+
+# Cut
 # 2. TCP as the communication protocol
 Obviously need a header in front of each message, but I think this will save us some time since it'll just send all the packets and ensure that everything arrives.
 
@@ -18,7 +87,7 @@ Prover listens on port 4242. Verifier connects to it.
 
 # 3. Message format
 Verifier sends 1 request and prover sends 1 reply.
-magic is arbitrary, could be whatever really.
+The magic value was chosen at random for this project, but can't be changed after the decision.
 
 ## Header
 | Field | Nr. bytes | Type | Reason |
@@ -50,33 +119,3 @@ It is possible to change the parameters while keeping the old records because of
 | 2 | Problem with parameters.
 | 3 | Unknown message type.
 | 4 | Mismatch between expected and actual body length.
-
-# 4 Miscellaneous 
-## Byte order
-Both the Pico and our laptops are little-endian (least significant byte is store and sent first), so let's just go with that for simplicity's sake.
-
-E.g. 0x1092 will appear as 92 10 
-
-## Settings
-### Buffer size
-Pico keeps **500** records before overwriting. This is 40 KB of the Pico's RAM.
-
-### Shared secret (HMAC key)
-32-byte test value hard-coded on both the prover and verifier.
-**HMAC Key:**
-0xbd, 0xda, 0x1d, 0x79, 0x71, 0x11, 0x87, 0x3a, 0xb8, 0x37, 0x94, 0x54,0xb4, 0x0b, 0x41, 0x32, 0x13, 0xb3, 0xed, 0x35, 0xcf, 0xd8, 0x13, 0x88, 0x02, 0x32, 0x54, 0xda, 0x38, 0x92, 0x9c, 0x55
-
-
-## Configurable options
-### Hashed size (hashed_len):
-Number of bytes of the firmware that should be hashed.
-
-### Measurement interval (interval_milsec): 
-How often the prover saves a record (in milliseconds)
-
-### Verifier request interval
-How often the verifier asks for records from the prover.
-This is just implemented on the verifier.
-
-## Log record format
-Whoever takes the parser issue can decide this.
