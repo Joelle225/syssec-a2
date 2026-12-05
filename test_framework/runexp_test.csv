@@ -1,0 +1,5 @@
+name,hashed_len,tm_ms,tc_s,repetitions,k
+small,16384,1000,0.1,3,16
+medium,65536,1000,0.1,3,16
+big,262144,1000,0.1,3,16
+wrong,0,1000,0.1,3,16
