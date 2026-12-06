@@ -1,7 +1,7 @@
 from construct import ConstructError
 
 from .log_reader import ReaderClient
-from .client import ProverError
+from .log_reader import ProverError
 from .checks import VerifierState, RecordResult, check_all_records
 from . import protocol
 from pathlib import Path
