@@ -127,9 +127,10 @@ static void process_command(const char *command) {
         printf("done\n");
     } else if (strcmp(command, "params") == 0) {
         // Prints the current measurement parameters
-        printf("params,%lu,%lu\n",
+        printf("params,%lu,%lu,%d\n",
                (unsigned long)measurement_task_get_interval(),
-               (unsigned long)measurement_task_get_hashed_len());
+               (unsigned long)measurement_task_get_hashed_len(),
+               measurement_task_is_enabled() ? 1 : 0);
     } else if (strcmp(command, "measuring off") == 0) {
         measurement_task_set_enabled(false);
         printf("Stopped measurment\n");

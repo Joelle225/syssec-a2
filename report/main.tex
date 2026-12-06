@@ -1,3 +1,277 @@
+\documentclass[11pt,a4paper]{article}
+\bibliographystyle{plainnat}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}          % nice tables
+\usepackage{caption}
+\usepackage{subcaption}        % side-by-side figures
+\usepackage{tikz}              % flow diagram in Methodology
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric}
+\usepackage[numbers]{natbib}   % citations: \citet{key}, \citep{key}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise]{cleveref}
+\usepackage{comment} % Comments
+
+
+\title{Assignment 2\\[0.3em]
+    \large Remote Attestation: ERASMUS on Raspberry Pi Pico 2 W over WiFi}
+\author{Group 5: Bernardo, Joëlle, Nasia, Thomas}
+\date{\today}
+
 \begin{document}
 
+\maketitle
+
+\begin{abstract}
+% - What is the assignment about?
+% - End with a short summary of the findings.
+\input{abstract}
+\end{abstract}
+
+\section{Introduction}
+\label{intro}
+\input{introduction}
+% - Give more detail on the topic than the abstract.
+% - Reference earlier research.
+% - Why should people care?
+% - What is your solution to the problem?
+
+\section{Background}
+\label{background}
+% - Keep this to less than a page.
+% - Mathematical definitions and topic basics.
+% - Later sections refer back to this one.
+\paragraph{Remote Attestation (RA)} 
+is a security service that aims to detect unauthorized changes to software on a user's computer. It is most often implemented through a two-party security protocol, where a verifier (trusted party) periodically petitions the prover (remote, potentially compromised device) for proof of its software's authenticity and integrity. In most cases, RA is now implemented using a combination of software and hardware: a hybrid method. 
+
+\paragraph{Hash-based Message Authentication Code (HMAC)} 
+is a keyed hash function that is used to verify the authenticity and integrity of a message. It relies on both parties (here the prover and verifier) having a shared secret $K$, stored in a trusted component. The sender calculates the message's HMAC using $K$ and appends it to the message. The receiver then recalculates the HMAC upon receiving the message, and compares it to the appended HMAC. Since the HMAC function assumes a shared secret, we have hard-coded this into our implementation.
+
+\paragraph{Hybrid RA}
+In a hybrid method like SMART \cite{smart}, the protocol functions like this:
+\begin{enumerate}
+    \item The verifier poses a challenge to the prover, asking it to verify its integrity.
+    \item A trusted component in the prover then measures the state of the (untrusted) software.
+    \item The prover then sends a message authenticated by the MAC to the verifier.
+    \item The verifier checks the message using $K$ and checks whether there have been any changes to its expected content.
+\end{enumerate}
+
+\paragraph{How ERASMUS differs}
+Hybrid methods currently perform these checks on-demand, meaning that the prover measures the state of the software in real time after receiving the challenge from the verifier. This is where the ERASMUS technique \cite{erasmus} differentiates itself. Instead of measuring on-demand, the technique separates RA into two distinct phases: measurement and collection. During the measurement phase, the prover self-measures based on an already established interval and stores the result. Then during the collection phase, the prover sends the requested number of already measured records back to the verifier. Step 2. of the normal hybrid RA protocol is therefore separated into its own step that runs independently from the normal RA protocol. The code used for self-measurement by the prover must be protected by the underlying security architecture (the trusted component in Step 2.) to protect against tampering (see the limitations section). ERASMUS also requires the prover to have a reliable read-only clock (RROC), so that a response cannot be replayed to a challenge. Every stored measurement record must therefore also contain a timestamp.
+
+% explain TM and TC
+
+\section{Related Work}
+\label{related}
+% - Prior research on the topic.
+% - Find sources via Google Scholar, Mendeley, etc.
+% - Citation counts are a good guide to relevance.
+% - Surveys are a good starting point.
+
+% How ERASMUS differs from other RA 
+
+\paragraph{Software-based and Hybrid RA}
+Early remote attestation schemes for embedded devices were only software-based. SWATT\cite{swatt} and Pioneer\cite{pioneer} compute a checksum on the memory of the prover and rely mostly on the on timing for finding any tamperment. These schemes assume the verifier can delimit the response time from the prover, which isn't assured in wireless networks. Furthermore, \cite{castelluccia2009difficulty} showed multiple practical attacks against this attestatio type.
+Hybrid RA aims to deal with these limitations by adding hardware support. SMART\cite{smart} keeps both the key and code in Read-only Memory(ROM) and ensures the key is only accessible when the code is atomically executed. HYDRA\cite{hydra} trades the custom hardware for a formally verifies seL4 microkernel. ERASMUS\cite{erasmus} was conducted on a SMART+ and HYDRA.
+
+\paragraph{Limitations of on-demand RA}
+In the schemes just presented, attestation in on-demand: the prover only measures after being asked by the verifier. \cite{brasser2016prover} proposed that this may open door to wasting computation and energy by flooding the prover with fake attestation requests.
+The measurement operation ends up competing for resources with the device's normal tasks. SMART like schemes measure atomically, disabling interrupts and blocking the application in the meantime. \cite{carpent2018temporal} studies this trade-off and how guarenteed is the consistency when measurements are interruptible.
+
+\paragraph{Self measurement and mobile malware}
+Besides the core ERASMUS\cite{erasmus}, ERASMUS+OD is also proposed, that aims to let the verifier know the prover's current state by combining periodic self-measurement with on-demand attestation at collection time. In SeED\cite{seed}, the verifier receives the prover's messages at psedo random times instead of storing them.
+Defined measurement times are predictable, which could allow malware to relocate before measurement. SMARM\cite{smarm} avoids this by measuring memory blocks in a secret order, ERASMUS further analyses how irregular intervals can boost detections.
+
+\paragraph{Gaps}
+Existing work on ERAMSUS and similar schemes reports mostly run time and hardware cost, leaving out energy use and, to the best of our knowledge, there is no evaluation of self measurement with a Cortex-M33 microcontroller with TrustZone-M and Wi-Fi. We measure the time, energy and memory cost of ERASMUS in the presented conditions.
+
+\section{Methodology}
+\label{methodology}
+% - A detailed description: about 1-2 pages.
+% - Cover the implementation.
+% - Include a figure illustrating the flow.
+% - Symbols in equations: be consistent, define them, introduce each new one.
+
+
+% Okay let's go!
+% OK, where?
+% keep writing we can cry later (saying when i wipe my tears out)
+% :(
+
+\textbf{Overview}
+
+Symbol overview:
+\begin{table}
+\centering
+
+\begin{tabular}{l l l}
+Symbol & Meaning & Code name \\
+\hline
+
+\textit{$T_M$} & measurement interval & \verb|interval_ms| \\
+\hline
+\textit{$T_C$} & collection interval (verifier) & \verb|every_s| \\
+\hline
+\textit{L} & attested (hashed) memory size in bytes & \verb|hashed_len| \\
+\hline
+\textit{k} & records requested per collection & \verb|k| \\
+\hline
+\textit{n} & prover ring-buffer capacity (records) & 500 \\
+\hline
+\textit{δ} & verifier timing tolerance (fraction of TM\textit{T}\textit{M}) & \verb|tolerance| \\
+\hline
+\textit{K} & shared HMAC key (32 bytes) & \verb|hmac_key.hex| \\
+\hline
+\textit{$r_i$} & measurement record with sequence number \textit{i} & \verb|erasmus_record| \\
+\hline
+\textit{$t_i$} & timestamp of ri\textit{r}\textit{i} (µs since boot) & \verb|timestamp_micsec| \\
+
+\end{tabular}
+
+\end{table}
+
+
+The overall setup includes exactly one prover (Pico 2 Wireless) and one verifier host (an arbitrary laptop @TODO specify exactly which one?). The two communicate over a wireless LAN interface. The Pico's own memory is the attested firmware. Figure @TODO shows this visually. 
+
+@TODO is Trustzone-M used to usolate measurement code?
+Thomas: No unfortunately, we don't really have time to implement it + it's pretty complicated. We need to mention this in the limitations section.
+
+%adress formats
+\subsection{Formats}
+We first started by creating the shared secret and agreeing on the format of the ERASMUS records. Each record is 80 bytes and contains the following fields:
+\begin{enumerate}
+    \item Sequence number
+    \item Number of hashed bytes
+    \item The timestamp of when the measurement was taken
+    \item The SHA-256 of the specified number of firmware bytes
+    \item The HMAC of the four above fields generated using the shared secret.
+\end{enumerate}
+
+\subsection{Hardware and Software}
+The Pico 2 W (RP2350, Cortex-M33, CYW43), ran the firmware at the Arduino SDK default clock frequency for the RP2350: 150MHz. The Wi-Fi access point was a  (@TODO - verify whether we actually did it this way and which router:) router which was kept at a constant Xm of distance to the Pi and Ym to the verifier laptop for consistency. 
+
+% check tools.md and update this
+The Pico SDK version 2.3.1 was used when building the firmware, in combination with gcc version 16.2.1 for compilation. The verifyer was written in Python 3.14.4. 
+
+The debug probe was kept/was not kept (@TODO) connected at test time.
+
+%TODO
+
+
+\subsection{Prover Implementation}
+%Fixed timer interval between measurements
+The prover measures SHA-256 hashes over $L$ bytes, starting from memory position 0x10000000. Any bytes beyond the size of the image that were requested by the verifier were read as 0xFF. 
+
+% It's probably a good idea to describe each component of the prover in a few sentences each
+% Short summary of each distinct issue
+
+Because of time constraints we were unable to implement the collection of ERASMUS records over Wi-FI, and had to rely on USB serial instead. 
+\paragraph{Collection of records} was implemented using a command handler that runs in the main-loop on the Pico. It supports a number of commands for testing and configuration, with the most important being the \emph{collect} command. It takes the $k$ number of requested ERASMUS records from the ring buffer, serializes each record into bytes, and prints them out for the verifier, which then gathers them for verification.
+
+% 500 records in the ring buffer
+
+% TODO reference the SQ
+% Don't think I need to mention that we used the SDK etc.
+% lateness = actual start-time - scheduled start-time
+\paragraph{To measure the disturbance to periodic application tasks} we built a stand-in for the Pico's real work. It measures itself and logs the amount of \emph{lateness} caused by ERASMUS's self-measurement. The task's measurement is activated every 10 ms and prints the cumulative stats over USB serial upon request. To ensure that the measurements are accurate, we disable interrupts when reading or making changes to the stats.
+
+\subsection{Verifier and Protocol Setup}
+Communication between the prover and the verifier was structured as sending raw bytes (little-endian) as the payload over TCP, one reply potentially containing multiple records per query. Full message type table can be found in appendix @TODO (display tables from the markdown file in ). 
+
+\subsection{Experiment}
+The main testing framework runs a verifier object which varies several parameters and measures their outcomes, specifically, we evaluate:
+\begin{itemize}
+    \item Measurement Cost: How long the prover device has to work per attestation. By varying the size of the attested code block (e.g. 16 KB to 512 KB of memory), we measure and compare time, cycles per byte, energy per measurement.
+    \item Collection Cost: Collection time will not be almost free as in the original ERASMUS paper as the original authors used an ethernet connection whereas we use Wi-Fi. We measure the collection overhead in time and clock cycles.
+    \item Energy usage: we estimate energy usage in Joules by varying measurement interval and collection interval, this includes an estimate of battery lifetime.
+    \item Application Interference: We investigate how much the original application running on the Pico is interfered with by adding the attestation overhead by varying both attested memory size and attestation measurement interval, then measuring lateness of a periodic task as well as jitter; lateness = actual start time - scheduled start time; jitter = variance in lateness
+\end{itemize}
+
+\subsubsection{Parameter table (hyperparameter overview)}
+
+\begin{table}
+\centering
+
+\begin{tabular}{l l l}
+Parameter & Values & Used in \\
+\hline
+
+\textit{L}& 16 KB … 512 KB (steps \textbf{[OPEN]}) & SQ1, SQ2, SQ5 \\
+\hline
+\textit{T}\textit{M}& \textbf{[OPEN]} & SQ2, SQ3, SQ4, SQ5 \\
+\hline
+\textit{T}\textit{C}& \textbf{[OPEN]} & SQ2, SQ3, collection cost \\
+\hline
+\textit{k}& 500 (default), sweep \textbf{[OPEN]} & collection cost \\
+\hline
+\textit{n}& 500 & all \\
+\hline
+\textit{δ}& 0.10 & all \\
+\hline
+Repetitions per configuration & \textbf{[OPEN]} & all \\
+\hline
+CPU clock & \textbf{[OPEN]} & all \\
+
+\end{tabular}
+
+\end{table}
+
+
+\section{Results}
+[This section will be ready once we got the final results and be committed with the video]
+% Note that we have the LED active and that it runs on every iteration
+\label{results}
+% - Figures, apply average over repetitions
+% - generate these from Python results
+% - May need to apply some smoothing
+% - Captions - should be atomic
+% - Tables are the same in terms of requirements
+% - Provide an interpretation of the results
+% - You may also defer this to the discussion 
+
+\section{Discussion and Conclusion}
+\label{conclusion}
+\subsection{Conclusion}
+[This section will be ready once we got the final results and be committed with the video]
+\subsection{Limitations and Future Work}
+We did not check how ERASMUS detects mobile malware in practice for the current or any setup. A next step for further research could be a simulated malware that is injected on the device for different amounts of time. An interesting addition would be a comparison between the measured detection rate and the Quality of Attestation(QoA) \cite{erasmus} model from the ERASMUS paper, for both regular and randomized measurement intervals. In the first case, the malware knows the schedule and so it can leave before the measurement, while in the second case this is harder. That experiment could show how good a QoA model performs and how often the measurements should be in order to catch the malware on a real device.
+
+In our implementation, the key is stored in flash memory, not protected from the rest of the software. The next step would be moving the key and the measurement code into the TrustZone-M \cite{rp2350}, the secure world of Pico 2 W. Although this adds some extra time to every measurement (because the processor has to switch between normal and secure world), would be a great improvement to this setup.
+
+Another useful implementation would be ERASMUS+OD, the variant where the verifier can also ask on demand. When the verifier collects the measurements, the newest could be up to one measurement interval old. ERASMUS+OD solves that by making the prover send the newest measurement when is asked by the verifier. An interesting addition would be try that and measure the costs on the Pico 2 W. 
+
+In this assignment, we only used regular measurement intervals. The ERASMUS paper suggests choosing next intervals randomly (with a random number generator), that uses the secret key, so that malware cannot know the timing of next interval. This implementation needs both the key and the generator to be protected from the malware and the existence of one. This implementation combines all the above and would be interesting for further research.
+
+
+% - 1 page
+% - Can be separate or combined
+% - Weaknesses?
+% - justify why the report is valid
+
+% Future work like TrustZone, would add some more time to our measurements
+
+% Why we haven't implemented erasmus+od (time obv.), what it would solve
+% Why no irregular intervals?
+
+% Still missing table of contents, appendix and refrences, among other pacages =)
+
+\section{Statement of academic integrity}
+We confirm that this report was fully produced by Thomas Opdal, Bernardo Sousa, Nasia Angelousi \& Joelle Tijssens, and we are jointly responsible for all content presented in this work. All used sources were attributed properly.
+
+
+\section{Declaration of contribution of individual group members in the CRediT system}
+\begin{comment}
+    All reports need to **include a declaration of contribution of all individual group members** in the CRediT system (https://www.elsevier.com/researcher/author/policies-and-guidelines/credit-author-statement)
+\end{comment}
+\begin{comment}
+    \textbf{Bernardo}: Investigation (); Visualization; Validation; Writing - Review \& Editing; Methodology; Writing - Original Draft. \textbf{Joelle Tijssens}: Conceptualization, Investigation () , Methodology (), Formal analysis, Resources, Writing - Original Draft (), Writing - Review \& Editing. \textbf{Nasia Angelousi}: Conceptualization; Investigation (); Formal analysis (); Methodology (justification of the evaluation metrics agreed by the team); Writing – original draft (Rowhammer summary and analysis, novelty part of the comparison, metrics justification); Writing – review \& editing (review of all Rowhammer-related sections). \textbf{Thomas Opdal}: Conceptualisation, Investigation (ECCploit, initial proposal of RAMbleed), Methodology (Metrics), Project administration, Writing -- Original Draft (ECCploit sections, conclusions), Writing -- Review \& Editing.
+\end{comment}
+
+
+\newpage
+\bibliography{references}
 \end{document}

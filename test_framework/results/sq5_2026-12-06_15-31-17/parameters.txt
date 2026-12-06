@@ -1,0 +1,8 @@
+date: 2026-12-06 15:31:17
+firmware commit: 0e4b59b-dirty
+port: /dev/cu.usbmodem11401
+app period us: 10000
+run s: 10
+repetitions: 1
+sizes kb (at T_M 5001 ms): [16, 32, 64, 128, 256, 512]
+intervals ms (at 65536 bytes): [501, 1001, 2001, 5001, 10001]
