@@ -1,0 +1,9 @@
+name: sq1_32k
+date: 2026-12-06 13:29:03
+firmware commit: eeeedd5
+pico port: /dev/ttyACM0
+firmware file: build/erasmus_prover.bin
+hashed_len: 32768
+tm_ms: 1000
+tc_s: 10.0
+repetitions: 5
