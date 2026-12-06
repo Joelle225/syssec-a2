@@ -14,10 +14,11 @@ xxd -r -p hmac_key.hex | xxd -i -n HMAC_KEY > common/key.h
 - common/ - Shared files between the different programs
 - docs/ - Documentation files
 - firmware/ - Firmware files that build the flashable program for the Pico
-- prover/ - The prover program
+- memory_energy_figures - scripts and results for testing
 - report/ - Report files, mainly the project's proposal
 - test_framework/ - The framework used to run the tests for the Erasmus protocol
 - tests/ - Collection of tests used to check function implementations
+- tools/ - Tools used for various purposes
 - verifier/ - The verifier program
 
 ## 2. Install the toolchain
@@ -122,8 +123,19 @@ python3 tools/reference_measure.py build/erasmus_prover.bin --length <len> --seq
 ```
 4. Compare 2. and 3.
 
-## 8. Debug probe (ask Thomas if you need it)
-### 8.1. Install OpenOCD
+## 8. Running the verifier and test framework
+The test framework owns the /dev/ttyACM0 port and communicates with the prover over. It logs the output so that the verifer can later access it.
+
+TODO!: write some instructions on how you run these
+
+## 9. Using the Pico's Wi-Fi  
+Wi-FI was cut for time.
+---
+The Pico's SDK uses lwIP, which requires a file called lwipopts.h for configuration. Ours is located in firmware/
+It was retrieved from raspberrypi/pico-examples pico_w/wifi/wifi_scan/lwipopts.h and pico_w/wifi/lwipopts_examples_common.h, after which we merged it.
+
+## 50. Debug probe (ask Thomas if you need it)
+### 50.1. Install OpenOCD
 Essentially acts as a server that the Pico connects to that allows us to use the probe for debugging.
 
 - (this is down atm.) The package (for Arch) is openocd-raspberrypi-git
@@ -134,11 +146,11 @@ openocd --version
 ls /usr/share/openocd/scripts/target/rp2350.cfg
 ```
 
-### 8.2. Connect the debug probe
+### 50.2. Connect the debug probe
 - Connect the debug to debug cable to the probe (D connector) and Pico
 - Connect both devices to your computer
 
-### 8.3. Build the firmware with debug info
+### 50.3. Build the firmware with debug info
 Build:
 ```bash
 cmake -S firmware -B build-debug -DCMAKE_BUILD_TYPE=Debug
@@ -151,7 +163,7 @@ openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed 5000" 
         -c "program build-debug/erasmus_prover.elf verify reset exit"
 ```
 
-### 8.4. Debugging with GDB
+### 50.4. Debugging with GDB
 - Start OpenOCD with:
 ```bash
 openocd -f interface/cmsis-dap.cfg -f target/rp2350.cfg -c "adapter speed 5000"
@@ -176,7 +188,7 @@ continue
 
 - Be careful when it comes to sleep, set a breakpoint after the function and use continue. The debugger stops the CPU meaning that the sleep timer never goes down.
 
-### 8.10. Some nice GDB commands
+### 50.10. Some nice GDB commands
 | Command | What it does|
 |---------|-------------|
 | break file.c:42 | Creates a breakpoint that pauses the program at line 42 |
@@ -185,14 +197,9 @@ continue
 | step (s) | Runs the next line, including function calls |
 | print var | Prints the value of a variable | 
 
-### 8.90 (completed) Initial hw setup
+### 50.90 (completed) Initial hw setup
 Current fw version is 2.3.1
 - Get the firmware from (.uf2 file): https://github.com/raspberrypi/debugprobe.git
-
-## 9. Using the Pico's Wi-Fi  
-The Pico's SDK uses lwIP, which requires a file called lwipopts.h for configuration. Ours is located in firmware/
-It was retrieved from raspberrypi/pico-examples pico_w/wifi/wifi_scan/lwipopts.h and pico_w/wifi/lwipopts_examples_common.h, after which we merged it.
-
 
 ## 90. Troubleshooting
 Ask Thomas

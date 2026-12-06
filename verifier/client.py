@@ -1,6 +1,6 @@
 #####################
 ##
-## This file is no longer in use, it should be ommitted from hand-in or grading!
+## This file is mostly no longer in use. The only exception is the ProverError class.
 ##
 #####################
 
