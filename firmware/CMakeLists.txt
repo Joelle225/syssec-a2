@@ -31,6 +31,8 @@ add_executable(erasmus_prover
     periodic_app_task.h
     command_handler.c
     command_handler.h
+    stack_check.c
+    stack_check.h
     ../common/erasmus_sha256.c     
     ../common/erasmus_hmac.c       
     ../common/erasmus_measure.c

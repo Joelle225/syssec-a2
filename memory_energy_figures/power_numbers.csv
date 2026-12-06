@@ -1,0 +1,5 @@
+state,current_ma,source
+active,12.740,Pico 2 datasheet 4.1.2 Hello_usb (CPU running and USB on)
+idle,12.740,Pico 2 datasheet 4.1.2 Hello_usb (our firmware never sleeps so idle is the same)
+usb_send,12.740,Pico 2 datasheet 4.1.2 Hello_usb (USB on)
+sleep,0.148,Pico 2 datasheet 4.1.1 P1.7 (lowest power state, only for the what-if line)

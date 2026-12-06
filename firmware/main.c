@@ -4,6 +4,7 @@
 #include "erasmus_protocol.h"
 #include "measurement_task.h"
 #include "periodic_app_task.h"
+#include "stack_check.h"
 #include "pico/cyw43_arch.h"
 #include "pico/stdlib.h"
 
@@ -58,6 +59,9 @@ int main(void) {
            (unsigned long)n, (unsigned long)latest.sequence_nr);
 
     */
+    // measurements stack
+    stack_check_meas();
+  
     // Start the periodic app task
     periodic_app_task_start(PERIODIC_APP_TASK_DEFAULT_PERIOD_MICSEC);
 
