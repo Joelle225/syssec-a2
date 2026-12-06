@@ -4,7 +4,7 @@ We have just stored the key in the repo directly since this is an experiment.
 If the key is modified, regenerate the C header with:
 
 ```bash
-xxd -r -p hmac_key.hex | xxd -i -n HMAC_KEY > key.h
+xxd -r -p hmac_key.hex | xxd -i -n HMAC_KEY > common/key.h
 ```
 
 ---
@@ -106,21 +106,21 @@ This gives you support for the Pico's compile commands in your IDE (VS Code) for
 If you want your IDE to discover and use the new headers, simply rebuild the firmware using CMAKE.
 
 
-## 7. Running the host-side tests (for the erasmus protocol)
-- Run this to compile the tests: 
+## 7. Using picocom for logging and check a record
+1. Start a log session, collect k records and quit ctrl+a + ctrl+x:
 ```bash
-gcc -std=c11 -Wall -Wextra -I common tests/test_protocol.c common/erasmus_protocol.c -o tests/test_protocol
+picocom --echo --logfile session.log /dev/ttyACM0
 ```
-
-- Then run the compiled programme with:
+Output to /session.log
+2. Decode the record:
 ```bash
-./tests/test_protocol
+python3 -c "import struct,sys; d=bytes.fromhex(sys.argv[1].split(',')[1]); s,l,t,h,m=struct.unpack('<IIQ32s32s',d); print('seq',s,'len',l,'ts',t); print('hash',h.hex()); print('hmac',m.hex())" "<paste record here>"
 ```
-
-- Check with Python:
+3. Use the numbers from 2. to calculate the expected values
 ```bash
-python3 tests/test_protocol_py_check.py
+python3 tools/reference_measure.py build/erasmus_prover.bin --length <len> --seq <seq> --ts <ts>
 ```
+4. Compare 2. and 3.
 
 ## 8. Debug probe (ask Thomas if you need it)
 ### 8.1. Install OpenOCD
@@ -196,3 +196,19 @@ It was retrieved from raspberrypi/pico-examples pico_w/wifi/wifi_scan/lwipopts.h
 
 ## 90. Troubleshooting
 Ask Thomas
+
+## 99. Other
+### Running the host-side tests (for the erasmus protocol)
+- Run this to compile the tests: 
+```bash
+gcc -std=c11 -Wall -Wextra -I common tests/test_protocol.c common/erasmus_protocol.c -o tests/test_protocol
+```
+
+- Then run the compiled programme with:
+```bash
+./tests/test_protocol
+```
+
+- Check with Python:
+```bash
+python3 tests/test_protocol_py_check.py

@@ -6,7 +6,8 @@
 #   then break one field at a time.
 #
 # Tests to write:
-#   - expected_hash: hashed_len < len(image), == len(image), > len(image) (0xFF padding).
+#   - expected_hash: hashed_len < len(image), == len(image), inside the last 4 KB sector (0x00 fill),
+#     past that sector (0xFF); compare against tools/reference_measure.measure().
 #   - All-valid batch -> no findings.
 #   - Flip one HMAC byte -> bad_hmac for that seq only.
 #   - Valid HMAC but wrong hash (a "malware" image) -> bad_hash.
