@@ -65,6 +65,12 @@ cmake --build build -j$(nproc)
 - Whenever you create a new file for the firmware, you have to add it in the firmware/CMakeLists.txt as well. Specifically in add_executable().
 - If you want access to the Pico libraries for the new files in your IDE, build the firmware (this also removes the errors).
 
+## 3.2 Cleaning the Pico for tests
+- Nuke the board with tools/nuke_universal.uf2 or picotool:
+```bash
+picotool erase
+```
+
 ## 4. Flash the firmware
 - Hold the BOOTSEL button (it's the only one) on the board while plugging in the USB.
 - Copy the .uf2 file in build/ to the drive called RP2350.

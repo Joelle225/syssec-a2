@@ -16,7 +16,7 @@ SWEEP_LENGTHS = [16 * 1024 * 2**i for i in range(6)]
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_KEY_FILE = REPO_ROOT / 'hmac_key.hex'
 
-FLASH_SECTOR_SIZE = 4096
+FLASH_SECTOR_SIZE = 256 # was 4096, seems like uf2 only 0-pads the last 256 bytes of a page
 LAST_SECTOR_FILL_BYTE = b'\x00'
 
 
