@@ -40,6 +40,11 @@ def parse_log_replay(file):
 
     return []
 
+class ProverError(Exception):
+    def __init__(self, e_code):
+        super().__init__(f"prover sent the following error code: {e_code}")
+        self.code = e_code
+
 
 ###############################
 ##
@@ -58,7 +63,6 @@ class LoggedCollection:
         self.lines_seen = 0  # record lines seen, including ones that failed to parse
         self.response_s = None  # sent_at -> last record line; None if unknown or incomplete
         self.error = None  # set when the block is incomplete or malformed
-
 
 # Splits something like: "<unix time> <text>" into (float time, text) and lines without a valid timestamp return (None, line)
 def split_timestamp(line):

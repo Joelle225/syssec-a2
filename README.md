@@ -132,7 +132,15 @@ python3 tools/reference_measure.py build/erasmus_prover.bin --length <len> --seq
 ## 8. Running the verifier and test framework
 The test framework owns the /dev/ttyACM0 port and communicates with the prover over. It logs the output so that the verifer can later access it.
 
-TODO!: write some instructions on how you run these
+From the repo root, with the firmware flashed (please make sure you have run `pip install -r requirements.txt`), run the following:
+```bash
+# one run
+python3 test_framework/core.py --port /dev/ttyACM0 --image build/erasmus_prover.bin \
+    --hashed-len 65536 --tm-ms 1000 --tc-s 10 --repetitions 5 --k 50 --name test
+# one run per row of a CSV (columns: name,hashed_len,tm_ms,tc_s,repetitions,k)
+python3 test_framework/runexp.py --runexp test_framework/runexp_settings.csv --port /dev/ttyACM0 --image build/erasmus_prover.bin
+```
+The verifier runs by itself after each run. Results go to `test_framework/results/<name>_<time>/` (`pico_log.txt`, `parameters.txt`, `collections.csv`). Add `--fake` to try it without a Pico.
 
 ## 9. Using the Pico's Wi-Fi  
 Wi-FI was cut for time.
