@@ -3,6 +3,7 @@ import hmac
 from functools import lru_cache
 
 from .protocol import HMAC_INPUT_LENGTH
+from tools.reference_measure import flash_contents  # same flash layout as Bernardo's reference tool
 
 SEEN_WINDOW = 500  # the Pico keeps this many records before overwriting
 
@@ -21,12 +22,11 @@ class VerifierState:
         self.seen = {}  # seq -> raw record bytes for recent records
 
 # Run SHA-256 algo on the flashed code but only for hashed_len bytes
-# image is the raw firmware
+# image is the raw firmware; past its end the flash reads 0x00 up to the end of the last
+# 4 KB sector and 0xFF after that (see flash_contents in tools/reference_measure.py)
 @lru_cache(maxsize=8)  # same (image, hashed_len) for every record, so only hash once
 def calc_expected_hash(image, hashed_len):
-    data = image[:hashed_len]
-    data += b"\xff" * (hashed_len - len(data))  # this only pads if hashed_len is bigger than len(image)
-    return hashlib.sha256(data).digest()
+    return hashlib.sha256(flash_contents(image, hashed_len)).digest()
 
 # HMAC-SHA256 with the shared key over seq || hashed_len || timestamp || hash (= the first 48 raw bytes)
 def verify_hmac(record, key):
