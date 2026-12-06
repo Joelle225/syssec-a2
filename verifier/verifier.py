@@ -1,6 +1,7 @@
 from construct import ConstructError
 
-from .client import ProverClient, ProverError
+from .log_reader import ReaderClient
+from .client import ProverError
 from .checks import VerifierState, RecordResult, check_all_records
 from . import protocol
 from pathlib import Path
@@ -31,12 +32,10 @@ class CollectionRes:
 
 # Main entrypoint to the verifier's functionality to be used in the testing Framework
 class Verifier:
-    def __init__(self, image_path, interval_ms, serial_port: str | None = None, key_path: Path | None = None, k = 500, tolerance = 0.10, timeout = 5.0):
+    def __init__(self, image_path, interval_ms, log_location, key_path: Path | None = None, k = 500, tolerance = 0.10):
         self.interval_ms = interval_ms # Interval between fetches/queries
         self.image_path = image_path # String path to the code flashed onto the Pico PI
-        self.timeout = timeout # How long to wait before throwing err or retrying
         self.image = Path(image_path).read_bytes() # Actual compiled firmware (optional tbh)
-        self.serial_port = serial_port # Serial device of the Pico, e.g. /dev/ttyACM0; None = auto-detect
         self.key = protocol.load_key( # Handle loading the keyfile
             key_path if key_path is not None else protocol.KEY_PATH # Either use provided or default location, might error? 
         )
@@ -45,15 +44,16 @@ class Verifier:
         self.collection_count = 0 # numbers CollectionRes.index starting at 1
 
         # load the key and reference image, create the ProverClient and VerifierState
-        self.prover_client = ProverClient(serial_port, timeout)
+        self.prover_client = ReaderClient(log_location) # Old: ProverClient(serial_port, timeout), we now use a log.txt based method
         self.state = VerifierState(interval_ms, tolerance)
 
     # Send SET_PARAMETERS to the Pico and update the timing used between checks
     # This can raise a client.ProverError if the prover replies with any ERROR (see protocol for possible headers)
     def set_parameters(self, hashed_len: int, interval_ms: int) -> None:
+        """For the reader model, now only sets self state, does not send over wire to Pico"""
         for attempt in range(2):
             try:
-                self.prover_client.set_parameters(hashed_len, interval_ms)
+                # self.prover_client.set_parameters(hashed_len, interval_ms)
                 break
             except ProverError:
                 raise # prover rejected the parameters: retrying won't help
@@ -66,58 +66,68 @@ class Verifier:
 
     # Do one collection -- request k records, time & check the new records, update internal state
     # Network/prover errors go into CollectionRes.error and are not raised so we can continue
-    def collect(self) -> CollectionRes:
-        starttime = time() # Set time at function call
-        self.collection_count += 1 # Increment counter so starts at 1        
+    # def collect(self) -> CollectionRes:
+    #     starttime = time() # Set time at function call
+    #     self.collection_count += 1 # Increment counter so starts at 1        
 
-        try:
-            recs, elapsed_s = self.prover_client.collect(self.k) # sends the network req
-        except (ProverError, OSError, ValueError, ConstructError) as e:
+    #     try:
+    #         colres = self.prover_client.collect() # sends the network req
+    #     except (ProverError, OSError, ValueError, ConstructError) as e:
 
-            # Pico errored, save result with empty records (shouldn't have returned any) and move on
-            return CollectionRes(
-                self.collection_count,
-                None,
-                None,
-                starttime,
-                f"{type(e).__name__}: {e}",
-            )
+    #         # Pico or something else errored, save result with empty records (shouldn't have returned any) and move on
+    #         return CollectionRes(
+    #             self.collection_count,
+    #             None,
+    #             None,
+    #             starttime,
+    #             f"{type(e).__name__}: {e}",
+    #         )
 
-        # Verify the records' validity
-        checked_records = check_all_records(recs, self.key, self.image, self.state)
+    #     # Verify the records' validity
+    #     checked_records = check_all_records(recs, self.key, self.image, self.state)
 
-        # Save results
+    #     # Save results
+    #     return CollectionRes(
+    #         self.collection_count,
+    #         elapsed_s,
+    #         checked_records,
+    #         starttime,
+    #         None
+    #     )
+
+    # Returned the replayed collection or none if the log ran out
+    def collect(self) -> CollectionRes | None:
+        logged_col = self.prover_client.collect()
+        if logged_col is None:
+            return None
+        self.collection_count += 1  # starts at 1
+
+        # Check the records which parsed correctly, even if one inside the block had an error
+        # then: the error stays on the CollectionRes so all_passed() is False
+        checked_records = check_all_records(logged_col.records, self.key, self.image, self.state)
+
         return CollectionRes(
             self.collection_count,
-            elapsed_s,
+            logged_col.response_s,
             checked_records,
-            starttime,
-            None
+            logged_col.sent_at, # log time when the framework code sent the "collect k" query
+            logged_col.error,
         )
 
-    # Call collect() repeatedly for "collections" amount of times
-    # Keeps retrying till collections tries were successufl
-    # on_collection(result) is called after each collection
     # !! Use the callback in the test framework to handle calling the collection_results.check_all() !!
-    def run(self, collections, every_s, on_collection: Callable[[CollectionRes], None] | None = None):
-        res = list[CollectionRes]() # List to keep track of all results returned by the Pico
-
-        c = 0
-        # Keep going until the desired amt of collections were made without error
-        while c < collections: 
-            try:
-                col_res = self.collect()
-                res.append(col_res)
-                if on_collection is not None:
-                    on_collection(col_res)
-                c += 1
-            except:
-                print(f"Error occurred on 1 query: attempt {c}, collection number {self.collection_count}") # error handling @TODO 
-
-            finally:
-                sleep(every_s) # won't be exact since above calcs also take time @TODO
-
+    def run_replay(self, on_collection: Callable[[CollectionRes], None] | None = None) -> list[CollectionRes]:
+        """Replays all collections in the log in the order they arrived
+        `on_collection(result)` is called after each one (use it please)"""
+        res = []
+        while (col_res := self.collect()) is not None:
+            res.append(col_res)
+            if on_collection is not None:
+                on_collection(col_res)
         return res
+
+    def run_simulate(self):
+        """This simulates """
+        pass
 
     def close(self) -> None:
         self.prover_client.close_connection()

@@ -1,3 +1,10 @@
+#####################
+##
+## Largely depricated since switching from wifi to usb, only `Record`` is in use now!
+##
+#####################
+
+
 # ERASMUS message formats as taken from docs/formats.md, declared using construct lib.
 # https://pypi.org/project/construct/
 

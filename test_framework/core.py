@@ -9,6 +9,10 @@ import serial
 
 import save_results
 
+# the verifier package lives in the repo root so this is required to be able to import it
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from verifier import Verifier
+
 MAX_VALUE = 4000000
 
 # usb speed
@@ -112,6 +116,7 @@ def send_command(pico, file, command):
 def read_answer(pico, file):
     lines = []
     start_time = time.time()
+    records_left = None  # set by "collect,n": the answer ends after n record lines
 
     while time.time() - start_time < ANSWER_TIMEOUT_S:
         line = pico.readline()
@@ -121,23 +126,37 @@ def read_answer(pico, file):
 
         line = line.decode(errors="replace").strip()
         write_log(file, line)
+
+        # lines with 'measured' can show up in the middle of an answer since the Pico doesn't stop making new records
+        if line.startswith("measured"):
+            continue
         lines.append(line)
 
         if line == "done" or line.startswith("error"):
             break
 
+        # collect has no "done": "collect,n" then n record lines
+        if line.startswith("collect,"):
+            records_left = int(line.split(",")[1])
+        elif line.startswith("record") and records_left is not None:
+            records_left = records_left - 1
+        if records_left == 0:
+            break
+
     return lines
 
 
-def set_parameters(pico, file, settings):
-    # @todo 
-    command = f"set_params {settings.hashed_len} {settings.tm_ms}"
+def send_and_check(pico, file, command):
     send_command(pico, file, command)
     lines = read_answer(pico, file)
+    return len(lines) > 0 and lines[-1] == "done"
 
-    ok = False
-    if len(lines) > 0 and lines[-1] == "done":
-        ok = True
+
+def set_parameters(pico, file, settings):
+    # the pico takes the two settings as separate commands
+    ok = send_and_check(pico, file, f"set_interval {settings.tm_ms}")
+    if ok:
+        ok = send_and_check(pico, file, f"set_hashed_len {settings.hashed_len}")
     return ok
 
 
@@ -161,24 +180,44 @@ def collect(pico, file, settings, number):
         response = None
     elif lines[-1].startswith("error"):
         error = lines[-1]
-    elif lines[-1] != "done":
-        error = "answer did not end with done"
+    elif not lines[0].startswith("collect,") or len(records) != int(lines[0].split(",")[1]):
+        error = "answer did not have the promised number of records"
 
     result = Result(number, start, response, records, error)
     return result
 
 
+def print_checked(checked):
+    # called by the verifier after each replayed collection
+    failed = [r for r in checked.records if not r.passed]
+    line = f"verified collection {checked.index}: {len(checked.records)} new records, {len(failed)} failed"
+    if checked.error is not None:
+        line += f", error: {checked.error}"
+    print(line)
+    for r in failed:
+        print(f"  seq {r.sequence_nr}: {', '.join(r.reasons)}")
+
+
 def check_ver(path, settings, all_results):
     if settings.fake:
-        # fake verifier 
+        # fake verifier
         for result in all_results:
             for record in result.records:
                 record.passed = True
         print("fake verifier: all records marked as passed")
-        return
+        return all_results
 
-    # @todo
-    print(f"the verifier cannot read logs yet, records in {path} are not checked")
+    # replay every collection in the log through the verifier
+    verifier = Verifier(settings.image, settings.tm_ms, path, k=settings.k)
+    checked_results = verifier.run_replay(on_collection=print_checked)
+    verifier.close()
+
+    # same shape as Result so save_results can write it
+    # records only holds records the verifier had not seen in an earlier collection
+    results = []
+    for checked in checked_results:
+        results.append(Result(checked.index, checked.started_at, checked.request_to_response_s, checked.records, checked.error))
+    return results
 
 
 def core(settings):
@@ -213,10 +252,10 @@ def core(settings):
     pico.close()
     file.close()
 
-    check_ver(path, settings, all_results)
+    checked_results = check_ver(path, settings, all_results)
 
     csv_path = save_results.start_collections_file(folder)
-    for result in all_results:
+    for result in checked_results:
         save_results.save_collection(csv_path, result)
 
     print(f"done, results are in {folder}")
@@ -233,15 +272,14 @@ class FakePico:
         self.last_command = data.decode().strip()
         parts = self.last_command.split()
 
-        if parts[0] == "set_params":
+        if parts[0] == "set_interval" or parts[0] == "set_hashed_len":
             self.answers = ["done"]
         elif parts[0] == "collect":
             k = int(parts[1])
-            self.answers = []
+            self.answers = [f"collect,{k}"]
             for i in range(k):
                 # made up record -> 80 bytes hex
                 self.answers.append("record," + "ab" * 80)
-            self.answers.append("done")
         else:
             self.answers = [f"error,unknown command: {self.last_command}"]
 
