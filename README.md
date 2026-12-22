@@ -234,4 +234,4 @@ gcc -std=c11 -Wall -Wextra -I common tests/test_protocol.c common/erasmus_protoc
 ```bash
 python3 tests/test_protocol_py_check.py
 ```
-## Demo can be found here: https://we.tl/t-H4juY4FxZAUVFMsj
+## Demo can be found here: https://we.tl/t-df8AZCviOkFMLswL
