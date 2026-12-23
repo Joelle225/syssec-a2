@@ -1,3 +1,5 @@
+Demo Video contained in SSS.tar.gz
+
 ## 0. HMAC key
 We have just stored the key in the repo directly since this is an experiment.
 
@@ -234,4 +236,4 @@ gcc -std=c11 -Wall -Wextra -I common tests/test_protocol.c common/erasmus_protoc
 ```bash
 python3 tests/test_protocol_py_check.py
 ```
-## Demo can be found here: https://we.tl/t-df8AZCviOkFMLswL
+## Demo can be found in the SSS.tar.gz in the repo root, as well as here: https://we.tl/t-df8AZCviOkFMLswL
